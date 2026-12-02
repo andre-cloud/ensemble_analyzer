@@ -6,6 +6,34 @@ from typing import List, Union
 
 from importlib.resources import files
 
+from ensemble_analyzer import __version__
+
+_ARTICLE_DOI = "10.1021/acs.jcim.6c00273"
+_ARTICLE_BIBTEX = f"""@article{{pellegrini2026ensembleanalyzer,
+  title = {{Ensemble Analyzer: An Open-Source Python Framework for Automated Conformer Ensemble Refinement}},
+  author = {{Pellegrini, Andrea and Righi, Paolo and Mazzanti, Andrea and Mancinelli, Michele}},
+  journal = {{Journal of Chemical Information and Modeling}},
+  year = {{2026}},
+  volume = {{66}},
+  number = {{9}},
+  pages = {{5018--5025}},
+  doi = {{{_ARTICLE_DOI}}},
+  url = {{https://pubs.acs.org/doi/{_ARTICLE_DOI}}}
+}}"""
+
+
+def print_version() -> None:
+    """Print the installed version and exit."""
+    print(f"ensemble_analyzer {__version__}")
+    sys.exit()
+
+
+def print_citation() -> None:
+    """Print the BibTeX entry and DOI of the article and exit."""
+    print(f"BibTeX:\n{_ARTICLE_BIBTEX}\n")
+    print(f"DOI: {_ARTICLE_DOI}")
+    sys.exit()
+
 
 def print_help_protocol() -> None:
     """
@@ -256,6 +284,17 @@ def parser_arguments()-> argparse.Namespace:
         help="Get help to format correctly the threshold JSON-file",
         action="store_true",
     )
+    help_group.add_argument(
+        "-v",
+        "--version",
+        help="Show the version number and exit",
+        action="store_true",
+    )
+    help_group.add_argument(
+        "--cite",
+        help="Show the BibTeX entry and DOI of the article and exit",
+        action="store_true",
+    )
 
     a = sys.argv
     if "-h-p" in a or "--help-protocol" in a:
@@ -263,6 +302,12 @@ def parser_arguments()-> argparse.Namespace:
 
     if "-h-t" in a or "--help-threshold" in a:
         return print_help_threshold()
+
+    if "-v" in a or "--version" in a:
+        return print_version()
+
+    if "--cite" in a:
+        return print_citation()
 
     return parser.parse_args()
 
