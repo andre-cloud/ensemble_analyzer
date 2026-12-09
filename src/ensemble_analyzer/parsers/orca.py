@@ -11,7 +11,8 @@ from typing import Tuple
 class OrcaParser(BaseParser):
     """
     Parser implementation for ORCA output files.
-    Supports ORCA 5 and ORCA 6 syntax variations (older versions use the ORCA 5 layout).
+    Supports ORCA 5 and ORCA 6 syntax variations (older versions use the ORCA 5 layout,
+    ORCA 7 the ORCA 6 one: checked on the outputs in test/parsers/data/orca7).
     """
 
     REGEX_6 = {

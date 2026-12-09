@@ -1,0 +1,9 @@
+# EnAn: OptTS convergence, one imaginary frequency in parse_freq / normal modes
+! B3LYP D3BJ def2-SVP TightSCF OptTS Freq
+%maxcore 2000
+%geom calc_hess true end
+* xyz 0 1
+ C      0.000000     0.000000     0.000000
+ N      1.180000     0.000000     0.000000
+ H      0.550000     1.100000     0.000000
+*

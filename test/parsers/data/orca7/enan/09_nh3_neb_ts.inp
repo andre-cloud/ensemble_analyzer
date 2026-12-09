@@ -1,0 +1,10 @@
+# FROGChem: parse_neb_interp on orca.interp | EnAn: final TS energy/geometry
+! B3LYP D3BJ def2-SVP TightSCF NEB-TS Freq
+%maxcore 2000
+%neb neb_end_xyzfile "09_nh3_product.xyz" nimages 8 end
+* xyz 0 1
+ N      0.000000     0.000000     0.381000
+ H      0.937700     0.000000     0.000000
+ H     -0.468900     0.812100     0.000000
+ H     -0.468900    -0.812100     0.000000
+*

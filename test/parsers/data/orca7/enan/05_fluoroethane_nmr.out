@@ -1,0 +1,2885 @@
+
+                                 *****************
+                                 * O   R   C   A *
+                                 *****************
+
+                                             #,                                      
+                                            ###                                      
+                                            ####                                     
+                                            #####                                    
+                                           #######                                   
+                                          #########,                                 
+                                    ,,,#################,,,,                        
+                              ,,#################################,,                 
+                         ,,###########################################,,            
+                      ,##########################################, ''#####,         
+                   ,##############################################,,   '####,       
+                 ,##################################################,,,,####,      
+               ,###########''''            ''''###############################      
+             ,#####''   ,,,,###########,,,,          '''####'''          '####      
+           ,##' ,,,,###########################,,,                        '##       
+          ' ,,###''''                  '''############,,,                           
+        ,,##''                                '''############,,,,       ,,,,,###''  
+     ,##''                                            '''######################'''   
+    '                                                           ''''####''''         
+             ,#######,   #######,   ,#######,      ##          #########            
+            ,#'     '#,  ##    ##  ,#'     '#,    #''#              ,##'            
+            ##       ##  ##   ,#'  ##            #'  '#            ,##'             
+            ##       ##  #######   ##           ,######,          ,##'              
+            '#,     ,#'  ##    ##  '#,     ,#' ,#      #,        ,##'               
+             '#######'   ##     ##  '#######'  #'      '#        ##'                
+
+
+
+                #########################################################
+                #                        -***-                          #
+                #          Department of theory and spectroscopy        #
+                #                                                       #
+                #                      Frank Neese                      #
+                #                                                       #
+                #     Directorship, Architecture, Infrastructure        #
+                #                    SHARK, DRIVERS                     #
+                #        Core code/Algorithms in most modules           #
+                #                                                       #
+                #        Max Planck Institute fuer Kohlenforschung      #
+                #                Kaiser Wilhelm Platz 1                 #
+                #                 D-45470 Muelheim/Ruhr                 #
+                #                      Germany                          #
+                #                                                       #
+                #                  All rights reserved                  #
+                #                        -***-                          #
+                #########################################################
+
+
+                         Program Version 7.0.0  -  RELEASE   -
+                                (GIT: $a31a3a38ae$)
+                          ($2026-11-30 13:56:33 +0100$)
+
+
+ With contributions from (in alphabetic order):
+[Max-Planck-Institut fuer Kohlenforschung]                               
+  Daniel Aravena         : Magnetic Susceptibility                        
+  Michael Atanasov       : Ab Initio Ligand Field Theory (pilot matlab implementation)
+  Alexander A. Auer      : GIAO ZORA, VPT2 properties, NMR spectrum      
+  Ute Becker             : All parallelization in ORCA, NUMFREQ, NUMCALC 
+  Giovanni Bistoni       : ED, misc. LED, open-shell LED, HFLD           
+  Dmytro Bykov           : pre 5.0 version of the SCF Hessian            
+  Marcos Casanova-Páez   : Triplet and SCS-CIS(D). UHF-(DLPNO)-IP/EA/STEOM-CCSD. UHF-CVS-IP/STEOM-CCSD   
+  Vijay G. Chilkuri      : MRCI spin determinant printing, contributions to CSF-ICE 
+  Pauline Colinet        : FMM embedding                                 
+  Dipayan Datta          : RHF DLPNO-CCSD density                        
+  Achintya Kumar Dutta   : EOM-CC, STEOM-CC                              
+  Nicolas Foglia         : Exact transition moments, OPA infrastructure, MCD improvements    
+  Dmitry Ganyushin       : Spin-Orbit,Spin-Spin,Magnetic field MRCI      
+  Miquel Garcia-Rates    : C-PCM and meta-GGA Hessian, CCSD/C-PCM, Gaussian charge scheme 
+  Tiago L. C. Gouveia    : GS-ROHF, GS-ROCIS                             
+  Yang Guo               : DLPNO-NEVPT2, F12-NEVPT2, CIM, IAO-localization        
+  Andreas Hansen         : Spin unrestricted coupled pair/coupled cluster methods 
+  Ingolf Harden          : AUTO-CI MPn and infrastructure                
+  Benjamin Helmich-Paris : MC-RPA, TRAH-(SCF,CASSCF), AVAS, COSX integrals, SCF dyn. polar., MC-PDFT, srDFT 
+  Lee Huntington         : MR-EOM, pCC                                   
+  Robert Izsak           : Overlap fitted RIJCOSX, COSX-SCS-MP3, EOM     
+  Riya Kayal             : Wick's Theorem for AUTO-CI, AUTO-CI UHF-CCSDT, UHF-CCSDTQ 
+  Emily Kempfer          : AUTO-CI RHF CISDT and CCSDT, approximate NEVPT4
+  Christian Kollmar      : KDIIS, OOCD, Brueckner-CCSD(T), CCSD density, CASPT2, CASPT2-K, improved NEVPT2 
+  Axel Koslowski         : Symmetry handling                             
+  Simone Kossmann        : meta-GGA functionals, TD-DFT gradient, OOMP2, (MP2 Hessian; deprecated post 5.0) 
+  Lucas Lang             : DCDCAS, Hyperfine gauge corrections, ICE-SOC+SSC
+  Marvin Lechner         : AUTO-CI (C++ implementation), FIC-MRCC        
+  Spencer Leger          : CASSCF response                               
+  Dagmar Lenk            : GEPOL surface, SMD, ORCA-2-JSON               
+  Dimitrios Liakos       : Extrapolation schemes; Compound Job, Property file
+  Dimitrios Manganas     : Further ROCIS development; embedding schemes. LFT, Crystal Embedding 
+  Hagen Neugebauer       : wr2SCAN, Native XTB                           
+  Dimitrios Pantazis     : SARC Basis sets                               
+  Anastasios Papadopoulos: AUTO-CI, single reference methods and gradients 
+  Taras Petrenko         : pre 6.0 DFT Hessian and TD-DFT gradient,  ECA, NRVS 
+  Petra Pikulova         : Analytic Raman intensities                    
+  Peter Pinski           : DLPNO-MP2, DLPNO-MP2 Gradient                 
+  Shashank Vittal Rao    : ES-AILFT, MagRelax                            
+  Christoph Reimann      : Effective Core Potentials                     
+  Marius Retegan         : Local ZFS, SOC                                
+  Christoph Riplinger    : Optimizer, TS searches, QM/MM, DLPNO-CCSD(T), (RO)-DLPNO pert. Triples 
+  Michael Roemelt        : Original ROCIS implementation, recursive CI coupling coefficients
+  Masaaki Saitow         : Open-shell DLPNO-CCSD energy and density      
+  Barbara Sandhoefer     : DKH picture change effects                    
+  Yorick L. A. Schmerwitz: GMF and freeze-and-release deltaSCF, NEB S-IDPP initial path                    
+  Kantharuban Sivalingam : AUTOCI/CASSCF, NEVPT2/3/4/x(SD), FIC-MRCI/CEPA, RIC-MRCC.
+  Bernardo de Souza      : ESD, SOC TD-DFT                               
+  Georgi L. Stoychev     : AutoAux, RI-MP2 NMR, DLPNO-MP2 response, X2C  
+  Van Anh Tran           : RI-MP2 g-tensors                              
+  Willem Van den Heuvel  : Paramagnetic NMR                              
+  Zikuan Wang            : NOTCH, Electric field optimization            
+  Frank Wennmohs         : Technical directorship and infrastructure     
+  Hang Xu                : AUTO-CI-Response properties                   
+                                                                         
+[FACCTs GmbH]                                                            
+  Markus Bursch, Nicolas Foglia, Miquel Garcia-Rates, Ingolf Harden, Benjamin Helmich-Paris, Hagen Neugebauer, 
+  Anastasios Papadopoulos, Gianluca Regni, Christoph Riplinger, Bernardo de Souza, Georgi L. Stoychev          
+                                                                         
+  APM, various basis sets, CI-OPT, improved COSX, CrystalPrep, DHS,
+  DLPNO-Multilevel, DOCKER, DRACO, ESD updates, ExtOpt, Fragmentator,
+  FCIDUMP export/import, GIC, GOAT, IRC, LR-CPCM, L-BFGS, MBIS,
+  TDA-TDDFT Hessian, meta-GGA TD-DFT gradient, ML-optimized integration grids,
+  MM, NACMEs, nearIR, NEB, NEB-TS, NL-DFT gradient (VV10),
+  2- and 3-layer ONIOM, openCOSMO-RS interface, Orbital entropy, PSA,
+  Property file improvements, QDPT Driver improvements, QMMM, Crystal-QMMM,
+  RESP, rigid body optimization, SKALA interface, SF, symmetry and pop. for TD-DFT,
+  various functionals, SOLVATOR, SURFF, Wall Potentials
+                                                                         
+[Other institutions]                                                     
+  V. Asgeirsson                 : NEB                                           
+  Christoph Bannwarth           : sTDA-DFT, sTD-DFT, PBEh-3c, B97-3c, D3        
+  Giovanni Bistoni              : ETS/NOCV, ADLD/ADEX, COVALED                  
+  Martin Brehm                  : Molecular dynamics                            
+  Ronald Cardenas               : ETS/NOCV                                      
+  Martina Colucci               : COVALED                                       
+  Sebastian Ehlert              : rSCAN, r2SCAN, r2SCAN-3c, D4, dhf basis sets  
+  Robin Feldmann (Reiher Group) : Pilot Python RIC-MRCC                         
+  Marvin Friede                 : D4 for Fr, Ra, Ac-Lr                          
+  Lars Goerigk                  : TD-DFT with DH, B97 family of functionals     
+  Stefan Grimme                 : VdW corrections, initial TS optimization, DFT functionals, gCP, sTDA/sTD-DF 
+  Waldemar Hujo                 : DFT-NL                                        
+  H. Jonsson                    : NEB                                           
+  Holger Kruse                  : gCP                                           
+  Marcel Mueller                : wB97X-3c, vDZP basis set                      
+  Gianluca Regni                : ADLD/ADEX                                     
+  Tobias Risthaus               : pre 6.0 range-separated hybrid DFT and stability analysis
+  Kalman Szenes (Reiher Group)  : Wick&d interface, Spin-adapted RIC-MRCC       
+  Lukas Wittmann                : k-MP2, wr2SCAN, r2SCAN-DHs, SvdW-DROP, Isodensity-DROP, GOSTSHYP, PV, IEF-PCM, D-PCM, SS(V)PE, LPB, SLIC, Nonlocal-PCM
+                                                                         
+We gratefully acknowledge several colleagues who have allowed us to      
+interface, adapt or use parts of their codes:                            
+  Ed Valeev, F. Pavosevic, A. Kumar             : LibInt (2-el integral package), F12 methods 
+  Garnet Chan, S. Sharma, J. Yang, R. Olivares  : DMRG                   
+  Ulf Ekstrom                                   : XCFun DFT Library      
+  Mihaly Kallay                                 : mrcc  (arbitrary order and MRCC methods)
+  Frank Weinhold                                : gennbo (NPA and NBO analysis)           
+  Simon Mueller                                 : openCOSMO-RS                            
+  Christopher J. Cramer and Donald G. Truhlar   : smd solvation model                     
+  S Lehtola, MJT Oliveira, MAL Marques          : LibXC Library                           
+  Liviu Ungur et al                             : ANISO software                          
+  Lukas Wittmann                                : Modular and Open-source Implicit Solvation Toolkit (MOIST)
+
+
+ Your calculation uses the libint2 library for the computation of 2-el integrals
+ For citations please refer to: http://libint.valeyev.net
+
+ Your ORCA version has been built with support for libXC version: 7.1.2
+ For citations please refer to: https://libxc.gitlab.io
+
+ Your ORCA version has been built with moist version: 1.2.1-alpha
+ For citations please refer to: https://github.com/lukaswittmann/moist
+
+ This ORCA versions uses:
+   CBLAS   interface :  Fast vector & matrix operations
+   LAPACKE interface :  Fast linear algebra routines
+   SCALAPACK package :  Parallel linear algebra routines
+   Shared memory     :  Shared parallel matrices
+
+
+  ***********************************
+  * Starting time: Wed Dec  9 11:35:16 2026
+  * Host name:     Andreas-MacBook-Pro.local
+  * Process ID:    73473
+  * Working dir.:  /Users/andrea/Desktop/ensemble_analyzer/test/parsers/data/orca7/enan
+  ***********************************
+
+NOTE: MaxCore=2000 MB was set to SCF,MP2,MDCI,CIPSI,MRCI,RASCI and CIS
+      => If you want to overwrite this, your respective input block should be placed after the MaxCore statement
+
+Warning: The global flag for NMR shieldings has been found
+         but shieldings for certain elements have also been explicitly requested in the EPRNMR block
+         ==>> only the requested shieldings will be calculated
+
+================================================================================
+
+----- Orbital basis set information -----
+Your calculation utilizes the basis: pcSseg-1
+   F. Jensen, J. Chem. Theory Comput. 11, 132 (2015).
+
+----- AuxJ basis set information -----
+Your calculation utilizes the AutoAux generation procedure.
+  G. L. Stoychev, A. A. Auer, F. Neese, J. Chem. Theory Comput. 13, 554 (2017)
+
+----- AuxC basis set information -----
+Your calculation utilizes the AutoAux generation procedure.
+  G. L. Stoychev, A. A. Auer, F. Neese, J. Chem. Theory Comput. 13, 554 (2017)
+
+----- AuxJK basis set information -----
+Your calculation utilizes the AutoAux generation procedure.
+  G. L. Stoychev, A. A. Auer, F. Neese, J. Chem. Theory Comput. 13, 554 (2017)
+
+----- AuxX basis set information -----
+Your calculation utilizes the AutoAux generation procedure.
+  G. L. Stoychev, A. A. Auer, F. Neese, J. Chem. Theory Comput. 13, 554 (2017)
+
+================================================================================
+                                        WARNINGS
+                       Please study these warnings very carefully!
+================================================================================
+
+
+================================================================================
+                                       INPUT FILE
+================================================================================
+NAME = 05_fluoroethane_nmr.inp
+|  1> # EnAn _nmr/parsing (same molecule/atom order as test/parsers/data/nmr/orca_A.out) | FROGChem: nmr.py
+|  2> # %eprnmr block written as enan's orca_block() does
+|  3> ! B3LYP pcSseg-1 AutoAux TightSCF NMR
+|  4> %maxcore 2000
+|  5> * xyz 0 1
+|  6>  C     -1.264500    -0.230000     0.000000
+|  7>  C      0.000000     0.567000     0.000000
+|  8>  F      1.136000    -0.260000     0.000000
+|  9>  H     -2.145000     0.415000     0.000000
+| 10>  H     -1.295000    -0.870000     0.885000
+| 11>  H     -1.295000    -0.870000    -0.885000
+| 12>  H      0.050000     1.205000     0.892000
+| 13>  H      0.050000     1.205000    -0.892000
+| 14> *
+| 15> %eprnmr
+| 16>   Nuclei = all H {shift, ssall, ist = 1}
+| 17>   Nuclei = all C {shift, ssall, ist = 13}
+| 18>   Nuclei = all F {shift, ssall, ist = 19}
+| 19> end
+| 20>                          ****END OF INPUT****
+================================================================================
+
+                       ****************************
+                       * Single Point Calculation *
+                       ****************************
+
+---------------------------------
+CARTESIAN COORDINATES (ANGSTROEM)
+---------------------------------
+  C     -1.264500   -0.230000    0.000000
+  C      0.000000    0.567000    0.000000
+  F      1.136000   -0.260000    0.000000
+  H     -2.145000    0.415000    0.000000
+  H     -1.295000   -0.870000    0.885000
+  H     -1.295000   -0.870000   -0.885000
+  H      0.050000    1.205000    0.892000
+  H      0.050000    1.205000   -0.892000
+
+----------------------------
+CARTESIAN COORDINATES (A.U.)
+----------------------------
+  NO LB      ZA    FRAG     MASS         X           Y           Z
+   0 C     6.0000    0    12.011   -2.389559   -0.434637    0.000000
+   1 C     6.0000    0    12.011    0.000000    1.071475    0.000000
+   2 F     9.0000    0    18.998    2.146729   -0.491329    0.000000
+   3 H     1.0000    0     1.008   -4.053463    0.784236    0.000000
+   4 H     1.0000    0     1.008   -2.447195   -1.644062    1.672408
+   5 H     1.0000    0     1.008   -2.447195   -1.644062   -1.672408
+   6 H     1.0000    0     1.008    0.094486    2.277120    1.685636
+   7 H     1.0000    0     1.008    0.094486    2.277120   -1.685636
+
+--------------------------------
+INTERNAL COORDINATES (ANGSTROEM)
+--------------------------------
+ C      0   0   0     0.000000000000     0.00000000     0.00000000
+ C      1   0   0     1.494713768586     0.00000000     0.00000000
+ F      2   1   0     1.405142341544   111.72287993     0.00000000
+ H      1   2   3     1.091469307860   111.55302873   180.00000000
+ H      1   2   3     1.092591071719   109.63045278    59.31481441
+ H      1   2   3     1.092591071719   109.63045278   300.68518559
+ H      2   1   3     1.097819657321   110.38994234   240.09262747
+ H      2   1   3     1.097819657321   110.38994234   119.90737253
+
+---------------------------
+INTERNAL COORDINATES (A.U.)
+---------------------------
+ C      0   0   0     0.000000000000     0.00000000     0.00000000
+ C      1   0   0     2.824599671229     0.00000000     0.00000000
+ F      2   1   0     2.655334204695   111.72287993     0.00000000
+ H      1   2   3     2.062578075436   111.55302873   180.00000000
+ H      1   2   3     2.064697901916   109.63045278    59.31481441
+ H      1   2   3     2.064697901916   109.63045278   300.68518559
+ H      2   1   3     2.074578496772   110.38994234   240.09262747
+ H      2   1   3     2.074578496772   110.38994234   119.90737253
+
+---------------------
+BASIS SET INFORMATION
+---------------------
+There are 3 groups of distinct atoms
+
+ Group   1 Type C   : 8s5p1d contracted to 3s3p1d pattern {521/311/1}
+ Group   2 Type F   : 8s5p1d contracted to 3s3p1d pattern {521/311/1}
+ Group   3 Type H   : 4s2p contracted to 2s1p pattern {31/2}
+
+Atom   0C    basis set group =>   1
+Atom   1C    basis set group =>   1
+Atom   2F    basis set group =>   2
+Atom   3H    basis set group =>   3
+Atom   4H    basis set group =>   3
+Atom   5H    basis set group =>   3
+Atom   6H    basis set group =>   3
+Atom   7H    basis set group =>   3
+---------------------------------
+AUXILIARY/J BASIS SET INFORMATION
+---------------------------------
+There are 3 groups of distinct atoms
+
+ Group   1 Type C   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   2 Type F   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   3 Type H   : 10s2p2d contracted to 10s2p2d pattern {1111111111/11/11}
+
+Atom   0C    basis set group =>   1
+Atom   1C    basis set group =>   1
+Atom   2F    basis set group =>   2
+Atom   3H    basis set group =>   3
+Atom   4H    basis set group =>   3
+Atom   5H    basis set group =>   3
+Atom   6H    basis set group =>   3
+Atom   7H    basis set group =>   3
+---------------------------------
+AUXILIARY/C BASIS SET INFORMATION
+---------------------------------
+There are 3 groups of distinct atoms
+
+ Group   1 Type C   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   2 Type F   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   3 Type H   : 10s2p2d contracted to 10s2p2d pattern {1111111111/11/11}
+
+Atom   0C    basis set group =>   1
+Atom   1C    basis set group =>   1
+Atom   2F    basis set group =>   2
+Atom   3H    basis set group =>   3
+Atom   4H    basis set group =>   3
+Atom   5H    basis set group =>   3
+Atom   6H    basis set group =>   3
+Atom   7H    basis set group =>   3
+----------------------------------
+AUXILIARY/JK BASIS SET INFORMATION
+----------------------------------
+There are 3 groups of distinct atoms
+
+ Group   1 Type C   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   2 Type F   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   3 Type H   : 10s2p2d contracted to 10s2p2d pattern {1111111111/11/11}
+
+Atom   0C    basis set group =>   1
+Atom   1C    basis set group =>   1
+Atom   2F    basis set group =>   2
+Atom   3H    basis set group =>   3
+Atom   4H    basis set group =>   3
+Atom   5H    basis set group =>   3
+Atom   6H    basis set group =>   3
+Atom   7H    basis set group =>   3
+---------------------------------
+AUXILIARY/X BASIS SET INFORMATION
+---------------------------------
+There are 3 groups of distinct atoms
+
+ Group   1 Type C   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   2 Type F   : 14s11p10d3f contracted to 14s11p10d3f pattern {11111111111111/11111111111/1111111111/111}
+ Group   3 Type H   : 10s2p2d contracted to 10s2p2d pattern {1111111111/11/11}
+
+Atom   0C    basis set group =>   1
+Atom   1C    basis set group =>   1
+Atom   2F    basis set group =>   2
+Atom   3H    basis set group =>   3
+Atom   4H    basis set group =>   3
+Atom   5H    basis set group =>   3
+Atom   6H    basis set group =>   3
+Atom   7H    basis set group =>   3
+------------------------------------------------------------------------------
+                             ORCA STARTUP CALCULATIONS
+                           -- RI-GTO INTEGRALS CHOSEN --
+------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+                   ___                                                        
+                  /   \      - P O W E R E D   B Y -                         
+                 /     \                                                     
+                 |  |  |   _    _      __       _____    __    __             
+                 |  |  |  | |  | |    /  \     |  _  \  |  |  /  |          
+                  \  \/   | |  | |   /    \    | | | |  |  | /  /          
+                 / \  \   | |__| |  /  /\  \   | |_| |  |  |/  /          
+                |  |  |   |  __  | /  /__\  \  |    /   |      \           
+                |  |  |   | |  | | |   __   |  |    \   |  |\   \          
+                \     /   | |  | | |  |  |  |  | |\  \  |  | \   \       
+    T U R B O    \___/    |_|  |_| |__|  |__|  |_| \__\ |__|  \__/        
+                                                                              
+                      - O R C A' S   B I G   F R I E N D -                    
+                                      &                                       
+                       - I N T E G R A L  F E E D E R -                       
+                                                                              
+ v1 FN, 2020, v2 2021, v3 2022-2024, v4 2026                                  
+------------------------------------------------------------------------------
+
+
+----------------------
+SHARK INTEGRAL PACKAGE
+----------------------
+
+Number of atoms                             ...      8
+Number of basis functions                   ...     76
+Number of shells                            ...     36
+Maximum angular momentum                    ...      2
+Integral batch strategy                     ... SHARK/LIBINT Hybrid
+RI-J (if used) integral strategy            ... SPLIT-RIJ (Revised 2003 algorithm where possible)
+Printlevel                                  ...      1
+Contraction scheme used                     ... SEGMENTED contraction
+Prescreening option                         ... SCHWARTZ
+   Thresh                                   ... 2.500e-11
+   Tcut                                     ... 2.500e-12
+   Tpresel                                  ... 2.500e-12 
+Coulomb Range Separation                    ... NOT USED
+Exchange Range Separation                   ... NOT USED
+Multipole approximations                    ... NOT USED
+Finite Nucleus Model                        ... NOT USED
+CABS basis                                  ... NOT available
+Auxiliary Coulomb fitting basis             ... AVAILABLE
+   # of basis functions in Aux-J            ...    484
+   # of shells in Aux-J                     ...    184
+   Maximum angular momentum in Aux-J        ...      3
+Auxiliary J/K fitting basis                 ... AVAILABLE
+   # of basis functions in Aux-JK           ...    484
+   # of shells in Aux-JK                    ...    184
+   Maximum angular momentum in Aux-JK       ...      3
+Auxiliary Correlation fitting basis         ... AVAILABLE
+   # of basis functions in Aux-C            ...    484
+   # of shells in Aux-C                     ...    184
+   Maximum angular momentum in Aux-C        ...      3
+Auxiliary 'external' fitting basis          ... NOT available
+
+Checking pre-screening integrals            ... done (  0.0 sec) Dimension = 36
+   => SHARK Basis and OBASIS are compatible. Storing Pre-screening
+Shell pair information
+Shell pair cut-off parameter TPreSel        ...   2.5e-12
+Total number of shell pairs                 ...       666
+Shell pairs after pre-screening             ...       661
+Total number of primitive shell pairs       ...      2690
+Primitive shell pairs kept                  ...      2157
+          la=0 lb=0:    189 shell pairs
+          la=1 lb=0:    263 shell pairs
+          la=1 lb=1:    104 shell pairs
+          la=2 lb=0:     57 shell pairs
+          la=2 lb=1:     42 shell pairs
+          la=2 lb=2:      6 shell pairs
+
+Calculating RI/J V-Matrix + Cholesky decomp... done (  0.0 sec)
+Calculating RI/JK V-Matrix + Cholesky decomp... done (  0.0 sec)
+Calculating RI/C V-Matrix + Cholesky decomp... done (  0.0 sec)
+Calculating Nuclear repulsion               ... done (  0.0 sec) ENN=     79.005816797018 Eh
+
+Diagonalization of the overlap matrix:
+Smallest eigenvalue                        ... 7.010e-03
+Time for diagonalization                   ...    0.001 sec
+Threshold for overlap eigenvalues          ... 1.000e-07
+Number of eigenvalues below threshold      ... 0
+Time for construction of square roots      ...    0.000 sec
+Total time needed                          ...    0.001 sec
+
+-------------------
+DFT GRID GENERATION
+-------------------
+
+General Integration Accuracy     IntAcc      ... 4.388
+Radial Grid Type                 RadialGrid  ... OptM3 with GC (2021)
+Angular Grid (max. ang.)         AngularGrid ... 4 (Lebedev-302)
+Angular grid pruning method      GridPruning ... 4 (adaptive)
+Weight generation scheme         WeightScheme... mBecke (2022)
+Basis function cutoff            BFCut       ... 1.0000e-11
+Integration weight cutoff        WCut        ... 1.0000e-14
+Partially contracted basis set               ... off
+Rotationally invariant grid construction     ... off
+Angular grids for H and He will be reduced by one unit
+
+Total number of grid points                  ...    34538
+Total number of batches                      ...      542
+Average number of points per batch           ...       63
+Average number of grid points per atom       ...     4317
+
+--------------------
+COSX GRID GENERATION
+--------------------
+
+
+General Integration Accuracy     IntAcc      ... 3.816
+Radial Grid Type                 RadialGrid  ... OptM3 with GC (2021)
+Angular Grid (max. ang.)         AngularGrid ... 1 (Lebedev-50)
+Angular grid pruning method      GridPruning ... 4 (adaptive)
+Weight generation scheme         WeightScheme... mBecke (2022)
+Basis function cutoff            BFCut       ... 1.0000e-11
+Integration weight cutoff        WCut        ... 1.0000e-14
+Partially contracted basis set               ... on
+Rotationally invariant grid construction     ... off
+Angular grids for H and He will be reduced by one unit
+
+Total number of grid points                  ...     4444
+Total number of batches                      ...       39
+Average number of points per batch           ...      113
+Average number of grid points per atom       ...      556
+UseSFitting                                  ... on
+
+GRIDX 2
+-------
+General Integration Accuracy     IntAcc      ... 4.020
+Radial Grid Type                 RadialGrid  ... OptM3 with GC (2021)
+Angular Grid (max. ang.)         AngularGrid ... 2 (Lebedev-110)
+Angular grid pruning method      GridPruning ... 4 (adaptive)
+Weight generation scheme         WeightScheme... mBecke (2022)
+Basis function cutoff            BFCut       ... 1.0000e-11
+Integration weight cutoff        WCut        ... 1.0000e-14
+Partially contracted basis set               ... on
+Rotationally invariant grid construction     ... off
+Angular grids for H and He will be reduced by one unit
+
+Total number of grid points                  ...     9484
+Total number of batches                      ...       77
+Average number of points per batch           ...      123
+Average number of grid points per atom       ...     1186
+UseSFitting                                  ... on
+
+GRIDX 3
+-------
+General Integration Accuracy     IntAcc      ... 4.338
+Radial Grid Type                 RadialGrid  ... OptM3 with GC (2021)
+Angular Grid (max. ang.)         AngularGrid ... 3 (Lebedev-194)
+Angular grid pruning method      GridPruning ... 4 (adaptive)
+Weight generation scheme         WeightScheme... mBecke (2022)
+Basis function cutoff            BFCut       ... 1.0000e-11
+Integration weight cutoff        WCut        ... 1.0000e-14
+Partially contracted basis set               ... on
+Rotationally invariant grid construction     ... off
+Angular grids for H and He will be reduced by one unit
+
+Total number of grid points                  ...    20899
+Total number of batches                      ...      167
+Average number of points per batch           ...      125
+Average number of grid points per atom       ...     2612
+UseSFitting                                  ... on
+Grids setup in   0.2 sec
+Initializing property integral containers    ... done (  0.0 sec)
+
+SHARK setup successfully completed in   0.2 seconds
+
+Maximum memory used throughout the entire STARTUP-calculation: 14.6 MB
+-------------------------------------------------------------------------------
+                                 ORCA GUESS
+                   Start orbitals & Density for SCF / CASSCF
+-------------------------------------------------------------------------------
+
+------------
+SCF SETTINGS
+------------
+Hamiltonian:
+ Density Functional     Method          .... DFT(GTOs)
+ Exchange Functional    Exchange        .... B88
+   X-Alpha parameter    XAlpha          ....  0.666667
+   Becke's b parameter  XBeta           ....  0.004200
+ Correlation Functional Correlation     .... LYP
+ Gradients option       PostSCFGGA      .... off
+ Hybrid DFT is turned on
+   Fraction HF Exchange ScalHFX         ....  0.200000
+   Scaling of DF-GGA-X  ScalDFX         ....  0.720000
+   Scaling of DF-GGA-C  ScalDFC         ....  0.810000
+   Perturbative correction              ....  0.000000
+   LDA part of GGA corr.                .... VWN-5
+   NL short-range parameter             ....  4.800000
+ RI-approximation to the Coulomb term is turned on
+   Number of AuxJ basis functions       .... 484
+   RIJ-COSX (HFX calculated with COS-X)).... on (legacy implementation)
+
+
+General Settings:
+ Integral files         IntName         .... 05_fluoroethane_nmr
+ Hartree-Fock type      HFTyp           .... RHF
+ Total Charge           Charge          ....    0
+ Multiplicity           Mult            ....    1
+ Number of Electrons    NEL             ....   26
+ Basis Dimension        Dim             ....   76
+ Nuclear Repulsion      ENuc            ....     79.0058167970 Eh
+
+Convergence Acceleration:
+ AO-DIIS               CNVDIIS                  .... on
+   Start iteration     DIISMaxIt                ....    12
+   Startup error       DIISStart                ....  0.200000
+   # of expansion vecs DIISMaxEq                ....     5
+   Bias factor         DIISBfac                 ....   1.050
+   Max. coefficient    DIISMaxC                 ....  10.000
+   Adaptive            DIISAdaptive             .... off
+ MO-DIIS               CNVKDIIS                 .... off
+ Trust-Rad. Augm. Hess. CNVTRAH                 .... auto
+   Auto start mean grad. ratio tolerance        ....  1.125000
+   Auto start iteration                         ....    50
+   Auto start interpolation iterations          ....    10
+   Max. number of micro iterations              ....    24
+   Max. number of macro iterations              .... Maxiter - #DIIS iter
+   Number of Davidson start vectors             ....     2
+   Convergence threshold (grad. norm)           ....   1.000e-05
+   Norm type for Convergence check              .... Euclidean
+   Grad. scaling fac. for micro threshold       ....   0.100
+   Minimum threshold for micro iterations       ....   1.000e-02
+   NR start threshold (gradient norm)           ....   1.000e-04
+   Initial trust radius                         ....   0.400
+   Minimum AH scaling param. (alpha)            ....   1.000
+   Maximum AH scaling param. (alpha)            .... 1000.000
+   Quadratic convergence algorithm              .... NR
+   White noise on initial Davidson guess        .... on
+   Maximum white noise                          ....   0.010
+   Pseudo random numbers                        .... off
+   Inactive MOs                                 .... canonical
+   Orbital update algorithm                     .... Taylor
+   Preconditioner                               .... Diag
+   Full preconditioner red. dimension           ....   250
+   Active orbital window                        ....
+      Internal      0 -    12 ( 13 orbitals)
+      Virtual      13 -    75 ( 63 orbitals)
+ SOSCF                 CNVSOSCF                 .... on
+   Start iteration     SOSCFMaxIt               ....   150
+   Startup grad/error  SOSCFStart               ....  0.003300
+   Maximum step        SOSCFMaxStep             ....    0.2000
+   Hessian update      SOSCFHessUp              .... L-BFGS
+   Autom. constraints  SOSCFAutoConstrain       .... off
+ Level Shifting        CNVShift                 .... on
+   Level shift para.   LevelShift               ....    0.2500
+   Turn off err/grad.  ShiftErr                 ....    0.0010
+ Static damping        CNVDamp                  .... on
+   Fraction old density DampFac                 ....    0.7000
+   Max. damping (<1)   DampMax                  ....    0.9800
+   Min. damping (>=0)  DampMin                  ....    0.0000
+   Turn off err/grad.  DampErr                  ....    0.1000
+
+SCF Procedure:
+ Maximum # iterations   MaxIter         ....   125
+ SCF integral mode      SCFMode         .... Direct
+   Integral package                     .... SHARK and LIBINT hybrid scheme
+ Reset frequency        DirectResetFreq ....    20
+ Integral Threshold     Thresh          ....  2.500e-11 Eh
+ Primitive CutOff       TCut            ....  2.500e-12 Eh
+
+Convergence Tolerance:
+ Convergence Check Mode ConvCheckMode   .... Total+1el-Energy
+ Convergence forced     ConvForced      .... 0
+ Energy Change          TolE            ....  1.000e-08 Eh
+ 1-El. energy change                    ....  1.000e-05 Eh
+ Orbital Gradient       TolG            ....  1.000e-05
+ Orbital Rotation angle TolX            ....  1.000e-05
+ Orbital Gradient Norm                  .... Euclidean
+ DIIS Error             TolErr          ....  5.000e-07
+
+------------------------------
+INITIAL GUESS: MODEL POTENTIAL
+------------------------------
+Loading Hartree-Fock densities                     ... done
+Calculating cut-offs                               ... done
+Initializing the effective Hamiltonian             ... done
+Setting up the integral package (SHARK)            ... done
+Starting the Coulomb interaction                   ... done (   0.0 sec)
+Making the grid                                    ... done (   0.0 sec)
+Mapping shells                                     ... done
+Starting the XC term evaluation                    ... done (   0.0 sec)
+  promolecular density results
+     # of electrons  =     25.996968006
+     EX              =    -21.800354929
+     EC              =     -0.869274218
+     EX+EC           =    -22.669629147
+Transforming the Hamiltonian                       ... done (   0.0 sec)
+Diagonalizing the Hamiltonian                      ... done (   0.0 sec)
+Back transforming the eigenvectors                 ... done (   0.0 sec)
+Now organizing SCF variables                       ... done (   0.0 sec)
+                      ------------------
+                      INITIAL GUESS DONE (   0.1 sec)
+                      ------------------
+             **** ENERGY FILE WAS UPDATED (05_fluoroethane_nmr.en.tmp) ****
+Finished Guess after   0.1 sec
+Maximum memory used throughout the entire GUESS-calculation: 6.1 MB
+
+-------------------------------------------------------------------------------------------
+                                      ORCA LEAN-SCF
+                              memory conserving SCF solver
+-------------------------------------------------------------------------------------------
+
+----------------------------------------D-I-I-S--------------------------------------------
+Iteration    Energy (Eh)           Delta-E    RMSDP     MaxDP     DIISErr   Damp  Time(sec)
+-------------------------------------------------------------------------------------------
+               ***  Starting incremental Fock matrix formation  ***
+    1    -178.8697236946113378     0.00e+00  2.82e-03  5.61e-02  2.04e-01  0.700   0.4
+    2    -178.9076727912438116    -3.79e-02  2.03e-03  3.41e-02  1.04e-01  0.700   0.2
+                               ***Turning on AO-DIIS***
+    3    -178.9236223081971673    -1.59e-02  8.54e-04  1.09e-02  3.84e-02  0.700   0.2
+    4    -178.9328185683139907    -9.20e-03  1.48e-03  1.60e-02  1.95e-02  0.000   0.2
+    5    -178.9526839271565848    -1.99e-02  2.29e-04  3.21e-03  3.84e-03  0.000   0.2
+                              *** Initializing SOSCF ***
+---------------------------------------S-O-S-C-F--------------------------------------
+Iteration    Energy (Eh)           Delta-E    RMSDP     MaxDP     MaxGrad    Time(sec)
+--------------------------------------------------------------------------------------
+    6    -178.9527529944146238    -6.91e-05  8.10e-05  1.21e-03  1.11e-03     0.2
+               *** Restarting incremental Fock matrix formation ***
+    7    -178.9527899086699279    -3.69e-05  5.96e-05  5.97e-04  2.07e-04     0.4
+    8    -178.9527898055216895     1.03e-07  1.91e-05  2.49e-04  3.35e-04     0.3
+    9    -178.9527905372451357    -7.32e-07  5.98e-06  7.35e-05  2.18e-05     0.3
+   10    -178.9527905348798811     2.37e-09  2.52e-06  4.33e-05  2.78e-05     0.3
+                 **** Energy Check signals convergence ****
+
+               *****************************************************
+               *                     SUCCESS                       *
+               *           SCF CONVERGED AFTER  10 CYCLES          *
+               *****************************************************
+
+Recomputing exchange energy using gridx3       ... done (    0.552 sec)
+Old exchange energy                            :     -4.436719316 Eh
+New exchange energy                            :     -4.436728020 Eh
+Exchange energy change after final integration :     -0.000008704 Eh
+Total energy after final integration           :   -178.952799252 Eh
+             **** ENERGY FILE WAS UPDATED (05_fluoroethane_nmr.en.tmp) ****
+
+----------------
+TOTAL SCF ENERGY
+----------------
+
+Total Energy       :       -178.95279925193338 Eh           -4869.55323 eV
+
+Components:
+Nuclear Repulsion  :         79.00581679701750 Eh            2149.85757 eV
+Electronic Energy  :       -257.95860734481653 Eh           -7019.41057 eV
+One Electron Energy:       -401.48711131334994 Eh          -10925.01972 eV
+Two Electron Energy:        143.52850396853341 Eh            3905.60915 eV
+
+Virial components:
+Potential Energy   :       -357.30879635119283 Eh           -9722.86665 eV
+Kinetic Energy     :        178.35599709925944 Eh            4853.31342 eV
+Virial Ratio       :          2.00334612887921
+
+DFT components:
+N(Alpha)           :       13.000021194762 electrons
+N(Beta)            :       13.000021194762 electrons
+N(Total)           :       26.000042389523 electrons
+E(X)               :      -17.632839330569 Eh       
+E(C)               :       -1.031702585485 Eh       
+E(XC)              :      -18.664541916054 Eh       
+
+---------------
+SCF CONVERGENCE
+---------------
+
+  Last Energy change         ...   -2.3653e-09  Tolerance :   1.0000e-08
+  Last MAX-Density change    ...    4.3293e-05  Tolerance :   1.0000e-07
+  Last RMS-Density change    ...    2.5218e-06  Tolerance :   5.0000e-09
+  Last Orbital Gradient      ...    2.7817e-05  Tolerance :   1.0000e-05
+  Last Orbital Rotation      ...    1.9759e-05  Tolerance :   1.0000e-05
+  Last DIIS Error            ...    1.1118e-03  Tolerance :   5.0000e-07
+
+----------------
+ORBITAL ENERGIES
+----------------
+
+  NO   OCC          E(Eh)            E(eV) 
+   0   2.0000     -24.638172      -670.4387 
+   1   2.0000     -10.244189      -278.7586 
+   2   2.0000     -10.169557      -276.7277 
+   3   2.0000      -1.176646       -32.0182 
+   4   2.0000      -0.770749       -20.9731 
+   5   2.0000      -0.627630       -17.0787 
+   6   2.0000      -0.494037       -13.4434 
+   7   2.0000      -0.493079       -13.4174 
+   8   2.0000      -0.449390       -12.2285 
+   9   2.0000      -0.396423       -10.7872 
+  10   2.0000      -0.395385       -10.7590 
+  11   2.0000      -0.339127        -9.2281 
+  12   2.0000      -0.330161        -8.9841 
+  13   0.0000       0.048758         1.3268 
+  14   0.0000       0.087374         2.3776 
+  15   0.0000       0.092016         2.5039 
+  16   0.0000       0.105728         2.8770 
+  17   0.0000       0.121892         3.3169 
+  18   0.0000       0.135397         3.6844 
+  19   0.0000       0.212669         5.7870 
+  20   0.0000       0.341649         9.2967 
+  21   0.0000       0.388068        10.5599 
+  22   0.0000       0.440602        11.9894 
+  23   0.0000       0.443021        12.0552 
+*Only the first 10 virtual orbitals were printed (use %output print[p_orben] 2 end to see all).
+
+                    ********************************
+                    * MULLIKEN POPULATION ANALYSIS *
+                    ********************************
+
+-----------------------
+MULLIKEN ATOMIC CHARGES
+-----------------------
+   0 C :   -0.251620
+   1 C :    0.169310
+   2 F :   -0.357846
+   3 H :    0.088789
+   4 H :    0.097576
+   5 H :    0.097576
+   6 H :    0.078108
+   7 H :    0.078108
+Sum of atomic charges:   -0.0000000
+
+--------------------------------
+MULLIKEN REDUCED ORBITAL CHARGES
+--------------------------------
+  0 C s       :     3.115562  s :     3.115562
+      pz      :     1.084207  p :     3.108378
+      px      :     0.980040
+      py      :     1.044131
+      dz2     :     0.005587  d :     0.027680
+      dxz     :     0.002097
+      dyz     :     0.008632
+      dx2y2   :     0.003135
+      dxy     :     0.008229
+
+  1 C s       :     3.095807  s :     3.095807
+      pz      :     1.052216  p :     2.666963
+      px      :     0.740443
+      py      :     0.874304
+      dz2     :     0.009722  d :     0.067919
+      dxz     :     0.007912
+      dyz     :     0.014957
+      dx2y2   :     0.015108
+      dxy     :     0.020220
+
+  2 F s       :     3.940662  s :     3.940662
+      pz      :     1.953606  p :     5.407348
+      px      :     1.660206
+      py      :     1.793536
+      dz2     :     0.001347  d :     0.009837
+      dxz     :     0.001370
+      dyz     :     0.000939
+      dx2y2   :     0.002322
+      dxy     :     0.003860
+
+  3 H s       :     0.892358  s :     0.892358
+      pz      :     0.003458  p :     0.018853
+      px      :     0.009421
+      py      :     0.005974
+
+  4 H s       :     0.883677  s :     0.883677
+      pz      :     0.009179  p :     0.018747
+      px      :     0.003031
+      py      :     0.006538
+
+  5 H s       :     0.883677  s :     0.883677
+      pz      :     0.009179  p :     0.018747
+      px      :     0.003031
+      py      :     0.006538
+
+  6 H s       :     0.904356  s :     0.904356
+      pz      :     0.009441  p :     0.017537
+      px      :     0.002034
+      py      :     0.006062
+
+  7 H s       :     0.904356  s :     0.904356
+      pz      :     0.009441  p :     0.017537
+      px      :     0.002034
+      py      :     0.006062
+
+
+
+                     *******************************
+                     * LOEWDIN POPULATION ANALYSIS *
+                     *******************************
+
+----------------------
+LOEWDIN ATOMIC CHARGES
+----------------------
+   0 C :   -0.268811
+   1 C :    0.006891
+   2 F :   -0.174725
+   3 H :    0.099185
+   4 H :    0.094665
+   5 H :    0.094665
+   6 H :    0.074065
+   7 H :    0.074065
+
+-------------------------------
+LOEWDIN REDUCED ORBITAL CHARGES
+-------------------------------
+  0 C s       :     2.884914  s :     2.884914
+      pz      :     1.131631  p :     3.310748
+      px      :     1.070618
+      py      :     1.108500
+      dz2     :     0.015142  d :     0.073149
+      dxz     :     0.003642
+      dyz     :     0.024504
+      dx2y2   :     0.008103
+      dxy     :     0.021758
+
+  1 C s       :     2.878266  s :     2.878266
+      pz      :     1.124743  p :     2.961066
+      px      :     0.869314
+      py      :     0.967009
+      dz2     :     0.023158  d :     0.153777
+      dxz     :     0.014753
+      dyz     :     0.038949
+      dx2y2   :     0.032466
+      dxy     :     0.044451
+
+  2 F s       :     3.747735  s :     3.747735
+      pz      :     1.949420  p :     5.412064
+      px      :     1.665999
+      py      :     1.796646
+      dz2     :     0.002052  d :     0.014925
+      dxz     :     0.001953
+      dyz     :     0.001419
+      dx2y2   :     0.003581
+      dxy     :     0.005920
+
+  3 H s       :     0.858608  s :     0.858608
+      pz      :     0.008200  p :     0.042207
+      px      :     0.020061
+      py      :     0.013945
+
+  4 H s       :     0.863064  s :     0.863064
+      pz      :     0.019869  p :     0.042272
+      px      :     0.007794
+      py      :     0.014609
+
+  5 H s       :     0.863064  s :     0.863064
+      pz      :     0.019869  p :     0.042272
+      px      :     0.007794
+      py      :     0.014609
+
+  6 H s       :     0.885381  s :     0.885381
+      pz      :     0.020955  p :     0.040554
+      px      :     0.005789
+      py      :     0.013810
+
+  7 H s       :     0.885381  s :     0.885381
+      pz      :     0.020955  p :     0.040554
+      px      :     0.005789
+      py      :     0.013810
+
+
+
+                      *****************************
+                      * MAYER POPULATION ANALYSIS *
+                      *****************************
+
+  NA   - Mulliken gross atomic population
+  ZA   - Total nuclear charge
+  QA   - Mulliken gross atomic charge
+  VA   - Mayer's total valence
+  BVA  - Mayer's bonded valence
+  FA   - Mayer's free valence
+
+  ATOM       NA         ZA         QA         VA         BVA        FA
+  0 C      6.2516     6.0000    -0.2516     3.9601     3.9601    -0.0000
+  1 C      5.8307     6.0000     0.1693     3.8898     3.8898    -0.0000
+  2 F      9.3578     9.0000    -0.3578     0.9321     0.9321    -0.0000
+  3 H      0.9112     1.0000     0.0888     0.9650     0.9650    -0.0000
+  4 H      0.9024     1.0000     0.0976     0.9652     0.9652    -0.0000
+  5 H      0.9024     1.0000     0.0976     0.9652     0.9652    -0.0000
+  6 H      0.9219     1.0000     0.0781     0.9486     0.9486    -0.0000
+  7 H      0.9219     1.0000     0.0781     0.9486     0.9486    -0.0000
+
+  Mayer bond orders larger than 0.100000
+B(  0-C ,  1-C ) :   1.0838 B(  0-C ,  3-H ) :   0.9576 B(  0-C ,  4-H ) :   0.9649 
+B(  0-C ,  5-H ) :   0.9649 B(  1-C ,  2-F ) :   0.8886 B(  1-C ,  6-H ) :   0.9559 
+B(  1-C ,  7-H ) :   0.9559 
+
+-------
+TIMINGS
+-------
+
+Total SCF time: 0 days 0 hours 0 min 3 sec 
+
+Total time                  ....       3.657 sec
+Sum of individual times     ....       3.651 sec  ( 99.8%)
+
+SCF preparation             ....       0.022 sec  (  0.6%)
+Fock matrix formation       ....       3.605 sec  ( 98.6%)
+  Startup                   ....       0.001 sec  (  0.0% of F)
+  Split-RI-J                ....       0.288 sec  (  8.0% of F)
+  Chain of spheres X        ....       2.461 sec  ( 68.3% of F)
+  XC integration            ....       0.838 sec  ( 23.3% of F)
+    Basis function eval.    ....       0.364 sec  ( 43.4% of XC)
+    Density eval.           ....       0.142 sec  ( 17.0% of XC)
+    XC-Functional eval.     ....       0.071 sec  (  8.5% of XC)
+    XC-Potential eval.      ....       0.193 sec  ( 23.1% of XC)
+Diagonalization             ....       0.000 sec  (  0.0%)
+Density matrix formation    ....       0.005 sec  (  0.1%)
+Total Energy calculation    ....       0.001 sec  (  0.0%)
+Population analysis         ....       0.002 sec  (  0.0%)
+Orbital Transformation      ....       0.003 sec  (  0.1%)
+Orbital Orthonormalization  ....       0.000 sec  (  0.0%)
+DIIS solution               ....       0.010 sec  (  0.3%)
+SOSCF solution              ....       0.004 sec  (  0.1%)
+Finished LeanSCF after   3.7 sec
+
+Maximum memory used throughout the entire LEANSCF-calculation: 7.6 MB
+
+------------------------------------------------------------------------------
+                         ORCA PROPERTY INTEGRAL CALCULATIONS
+------------------------------------------------------------------------------
+
+GBWName                                   ... 05_fluoroethane_nmr.gbw
+Number of atoms                           ...      8
+Number of basis functions                 ...     76
+Max core memory                           ...   2000 MB
+
+Dipole integrals                          ... YES
+Quadrupole integrals                      ...  NO
+Linear momentum integrals                 ...  NO
+Angular momentum integrals                ...  NO
+Higher moments length integrals           ...  NO
+Higher moments velocity integrals         ...  NO
+Kinetic energy integrals                  ...  NO
+GIAO right hand sides                     ... YES
+GIAO dipole derivative integrals          ...  NO
+SOC integrals                             ...  NO
+EPR diamagnetic integrals (GIAO)          ...  NO
+EPR gauge integrals                       ...  NO
+GIAO 2nd HCORE + GAUGE                    ...  NO
+Field gradient integrals                  ...  NO (   0 nuclei)
+Spin-dipole/Fermi contact integrals       ... YES (   8 nuclei)
+Contact density integrals                 ...  NO (   0 nuclei)
+Nucleus-orbit integrals                   ... YES (   8 nuclei)
+Geometric perturbations                   ...  NO (   8 nuclei)
+
+Choice of electric origin   ... Center of mass
+Position of electric origin ... (  0.0677,  0.0079, -0.0000) 
+Choice of magnetic origin   ... GIAO
+Position of magnetic origin ... (  0.0000,  0.0000,  0.0000) 
+
+Calculating integrals                     ... Electric Dipole (Length)     done (  0.0 sec)
+Calculating integrals                     ... Nucleus-Orbit integrals      done (  0.0 sec)
+Calculating integrals                     ... SD/FC/EFG integrals          done (  0.0 sec)
+
+Calculating integrals                     ... GIAO Right Hand Sides
+     -> RIJCOSX used in SCF. Same chosen for GIAO calculation.
+  One-electron GIAO integrals (SHARK)     ... done (  0.0 sec)
+  Calculating G(B)[P]                     ... (RI-J:ok) (COSX-ok, 0.353 sec) (add-J+K:ok) => dG/dB done (  0.5 sec)
+  DFT XC-terms                            ... done (  0.9 sec)
+  Extracting occupied and virtual blocks  ... 
+  Operator  0  NO=  13 NV=  63 
+  Transforming and RHS contribution       ... done
+  Adding eps_i * S(B)_ai terms            ... done
+  Projecting overlap derivatives          ... done (  0.0 sec)
+  Building G[dS/dB_ij] (COSX)             ... done (  0.1 sec)
+  Transforming to MO basis                ... done
+  Summing G[dS/dB_ij] into RHS contribs.  ... done
+  GIAO Right hand sides done (  1.5 sec)
+
+
+Property integrals calculated in   1.5 sec
+
+Maximum memory used throughout the entire PROPINT-calculation: 10.3 MB
+
+-------------------------   --------------------
+FINAL SINGLE POINT ENERGY      -178.952799251933
+-------------------------   --------------------
+
+The Current contraction state of SHARK is SEGMENTED contraction
+------------------------------------------------------------------------------
+                            ORCA SCF RESPONSE CALCULATION
+------------------------------------------------------------------------------
+
+GBWName                                 ... 05_fluoroethane_nmr.gbw
+Number of atoms                         ...      8
+Number of basis functions               ...     76
+Max core memory                         ...   2000 MB
+Use RI transformed integrals            ... NO
+
+Electric field perturbation             ...  NO
+Second-order E-field perturbation       ...  NO
+Quadrupolar field perturbation          ...  NO
+Magnetic field perturbation (no GIAO)   ...  NO
+Magnetic field perturbation (with GIAO) ... YES
+Linear momentum (velocity) perturbation ...  NO
+Spin-orbit coupling perturbation        ...  NO
+Spin-orbit coupling s0 perturbation     ...  NO
+Choice of electric origin               ... Center of mass
+Position of electric origin             ...     0.067699     0.007939    -0.000000
+Choice of magnetic origin               ... GIAO
+Position of magnetic origin             ...     0.000000     0.000000     0.000000
+Nuclear geometric perturbations         ...  NO (  24 perturbations)
+Nucleus-orbit perturbations             ... YES (  21 perturbations)
+Spin-dipole/Fermi contact perturbations ... YES (  49 perturbations)
+
+Total number of real perturbations          ...      0
+Total number of imaginary perturbations     ...     24
+Total number of triplet perturbations       ...     49
+Total number of SOC perturbations           ...      0
+
+
+                              ***************************
+                              * IMAGINARY PERTURBATIONS *
+                              ***************************
+
+
+----------------------------
+POPLE LINEAR EQUATION SOLVER
+----------------------------
+
+  ITERATION   0:   ||err||_max =   2.5876e-01 (   0.2 sec   0/ 24 done)
+  ITERATION   1:   ||err||_max =   2.7468e-03 (   0.2 sec   0/ 24 done)
+  ITERATION   2:   ||err||_max =   1.3353e-04 (   0.2 sec  19/ 24 done)
+  ITERATION   3:   ||err||_max =   8.0074e-06 (   0.1 sec  24/ 24 done)
+
+CP-SCF equations solved in   0.8 sec
+Response densities calculated in   0.0 sec
+
+                               *************************
+                               * TRIPLET PERTURBATIONS *
+                               *************************
+
+
+----------------------------
+POPLE LINEAR EQUATION SOLVER
+----------------------------
+
+  ITERATION   0:   ||err||_max =   3.6376e-01 (   0.6 sec   0/ 49 done)
+  ITERATION   1:   ||err||_max =   2.8715e-02 (   0.6 sec   0/ 49 done)
+  ITERATION   2:   ||err||_max =   3.8771e-03 (   0.6 sec   0/ 49 done)
+  ITERATION   3:   ||err||_max =   6.2350e-04 (   0.7 sec   9/ 49 done)
+  ITERATION   4:   ||err||_max =   6.6011e-05 (   0.6 sec  49/ 49 done)
+
+CP-SCF equations solved in   3.1 sec
+Response densities calculated in   0.0 sec
+
+Maximum memory used throughout the entire SCFRESP-calculation: 36.3 MB
+
+------------------------------------------------------------------------------
+                              ORCA PROPERTY CALCULATIONS
+------------------------------------------------------------------------------
+
+GBWName                                 ... 05_fluoroethane_nmr.gbw
+Number of atoms                         ...      8
+Number of basis functions               ...     76
+Max core memory                         ...   2000 MB
+
+Electric properties:
+Dipole moment                           ... YES
+Quadrupole moment                       ...  NO
+General moments                         ...  NO (MaxL=10)
+Static polarizability (Dipole/Dipole)   ...  NO
+Static polarizability (Dipole/Quad.)    ...  NO
+Static polarizability (Quad./Quad.)     ...  NO
+Static polarizability (Velocity)        ...  NO
+Static hyperpolarizability              ...  NO
+
+Atomic electric properties:
+Dipole moment                           ...  NO
+Quadrupole moment                       ...  NO
+Static polarizability                   ...  NO
+
+Choice of electric origin               ... Center of mass
+Position of electric origin             ...     0.067699     0.007939    -0.000000
+
+General magnetic properties:
+Magnetizability                         ...  NO
+
+EPR properties:
+g-Tensor (aka g-matrix)                 ...  NO
+Zero-Field splitting spin-orbit         ...  NO
+Zero-field splitting spin-spin          ...  NO
+Hyperfine couplings                     ...  NO (   0 nuclei)
+Quadrupole couplings                    ...  NO (   0 nuclei)
+Contact density                         ...  NO (   0 nuclei)
+
+NMR properties:
+Chemical shifts                         ... YES (   8 nuclei)
+Spin-rotation constants                 ...  NO (   0 nuclei)
+Spin-spin couplings                     ... YES (   8 nuclei,   28 pairs)
+
+Choice of magnetic origin               ... GIAO
+Position of magnetic origin             ...     0.000000     0.000000     0.000000
+
+Properties with geometric perturbations:
+SCF Hessian                             ...  NO
+IR spectrum                             ...  NO
+Raman spectrum                          ...  NO
+Raman option                            ... 0
+VCD spectrum                            ...  NO
+X-ray spectroscopy properties:
+SCF XES/XAS/RIXS spectra                ...  NO
+
+SCF SOC stabilization energy            ...  NO
+Diagonal Born-Oppenheimer correction    ...  NO
+
+-------------
+DIPOLE MOMENT
+-------------
+
+Method             : SCF
+Type of density    : Electron Density
+Multiplicity       :   1
+Irrep              :   0
+Energy             :  -178.9527992519333850 Eh
+Basis              : AO
+                                X                 Y                 Z
+Electronic contribution:      4.851037228      -0.838496269      -0.000000123
+Nuclear contribution   :     -5.535846977       1.243005623       0.000000000
+                        -----------------------------------------
+Total Dipole Moment    :     -0.684809750       0.404509355      -0.000000123
+                        -----------------------------------------
+Magnitude (a.u.)       :      0.795356657
+Magnitude (Debye)      :      2.021635959
+
+
+
+--------------------
+Rotational spectrum 
+--------------------
+ 
+Rotational constants in cm-1:             1.241318             0.307191             0.271499 
+Rotational constants in MHz :         37213.766423          9209.359588          8139.324771 
+
+Dipole components along the rotational axes: 
+x,y,z [a.u.] :    -0.690900     0.394018    -0.000000 
+x,y,z [Debye]:    -1.756127     1.001513    -0.000000 
+
+ 
+
+Dipole moment calculation done in   0.0 sec 
+GIAO: Analytic para- and diamagnetic shielding integrals (SHARK)       ... done (  0.0 sec)
+-------------------
+CHEMICAL SHIELDINGS (ppm)
+-------------------
+
+Method             : SCF
+Type of density    : Electron Density
+Type of derivative : Magnetic Field (with GIAOs) (Direction=X)
+Multiplicity       :   1
+Irrep              :   0
+Basis              : AO
+ --------------
+ Nucleus   3H :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+            37.033         -6.289         0.000
+            -6.460         26.701         0.000
+            -0.000          0.000        22.696
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+            -1.884          3.038         0.000
+             3.442          2.586         0.000
+            -0.000          0.000         4.865
+
+Total shielding tensor (ppm): 
+            35.149         -3.251         0.000
+            -3.018         29.286         0.000
+            -0.000          0.000        27.561
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO            22.696           23.680           40.053  iso=      28.810
+ sPSO             4.865            4.246           -3.544  iso=       1.856
+        ---------------  ---------------  ---------------
+ Total           27.561           27.926           36.509  iso=      30.665
+
+ Orientation: 
+  X          -0.0000033    0.3997583   -0.9166206
+  Y          -0.0000085    0.9166206    0.3997583
+  Z           1.0000000    0.0000091    0.0000004
+
+ --------------
+ Nucleus   4H :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+            27.126          1.987        -1.637
+             3.801         29.117        -6.975
+            -3.346         -6.725        32.478
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+             1.450          0.013         0.238
+            -2.638          0.773         2.824
+             2.379          3.670        -0.770
+
+Total shielding tensor (ppm): 
+            28.576          2.000        -1.399
+             1.163         29.890        -4.151
+            -0.967         -3.055        31.707
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO            23.581           26.116           39.023  iso=      29.573
+ sPSO             3.284            2.117           -3.948  iso=       0.484
+        ---------------  ---------------  ---------------
+ Total           26.864           28.234           35.075  iso=      30.058
+
+ Orientation: 
+  X           0.3916753   -0.8778208   -0.2757193
+  Y          -0.7839098   -0.1614697   -0.5995106
+  Z          -0.4817425   -0.4509526    0.7513760
+
+ --------------
+ Nucleus   5H :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+            27.126          1.987         1.637
+             3.801         29.117         6.975
+             3.346          6.725        32.478
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+             1.450          0.013        -0.238
+            -2.638          0.773        -2.824
+            -2.379         -3.670        -0.771
+
+Total shielding tensor (ppm): 
+            28.576          2.000         1.399
+             1.163         29.890         4.151
+             0.967          3.055        31.707
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO            23.581           26.116           39.023  iso=      29.573
+ sPSO             3.284            2.117           -3.948  iso=       0.484
+        ---------------  ---------------  ---------------
+ Total           26.864           28.234           35.075  iso=      30.058
+
+ Orientation: 
+  X          -0.3916621    0.8778262    0.2757208
+  Y           0.7839120    0.1614567    0.5995113
+  Z          -0.4817497   -0.4509467    0.7513749
+
+ --------------
+ Nucleus   6H :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+            24.796          0.196         0.499
+            -0.994         30.648         8.237
+            -0.425          8.535        30.926
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+             2.790         -1.602        -1.536
+             0.827         -1.896        -4.073
+             1.227         -5.932        -6.361
+
+Total shielding tensor (ppm): 
+            27.586         -1.406        -1.037
+            -0.167         28.753         4.164
+             0.802          2.603        24.566
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO            23.530           25.358           37.482  iso=      28.790
+ sPSO            -0.864            2.072           -6.675  iso=      -1.822
+        ---------------  ---------------  ---------------
+ Total           22.666           27.430           30.807  iso=      26.968
+
+ Orientation: 
+  X          -0.0510545    0.9762686   -0.2104593
+  Y          -0.5037263    0.1567918    0.8495152
+  Z           0.8623533    0.1493854    0.4837673
+
+ --------------
+ Nucleus   7H :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+            24.796          0.196        -0.499
+            -0.994         30.648        -8.237
+             0.425         -8.535        30.926
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+             2.790         -1.602         1.536
+             0.827         -1.896         4.073
+            -1.227          5.932        -6.361
+
+Total shielding tensor (ppm): 
+            27.585         -1.406         1.037
+            -0.167         28.753        -4.164
+            -0.802         -2.603        24.566
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO            23.530           25.358           37.482  iso=      28.790
+ sPSO            -0.864            2.072           -6.675  iso=      -1.822
+        ---------------  ---------------  ---------------
+ Total           22.666           27.430           30.807  iso=      26.968
+
+ Orientation: 
+  X           0.0510534    0.9762693   -0.2104560
+  Y           0.5037263    0.1567894    0.8495157
+  Z           0.8623534   -0.1493829   -0.4837679
+
+ --------------
+ Nucleus   0C :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+           254.087          3.492         0.000
+             4.932        245.730        -0.000
+            -0.000          0.000       244.097
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+           -78.876         -1.887         0.000
+             5.891        -78.944        -0.000
+            -0.000          0.000       -99.872
+
+Total shielding tensor (ppm): 
+           175.211          1.605         0.000
+            10.822        166.786        -0.000
+            -0.000          0.000       144.225
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO           244.097          244.050          255.767  iso=     247.971
+ sPSO           -99.872          -80.556          -77.264  iso=     -85.897
+        ---------------  ---------------  ---------------
+ Total          144.225          163.495          178.503  iso=     162.074
+
+ Orientation: 
+  X           0.0000001   -0.4564901   -0.8897285
+  Y           0.0000002    0.8897285   -0.4564901
+  Z           1.0000000   -0.0000001    0.0000001
+
+ --------------
+ Nucleus   1C :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+           247.826         -2.165         0.000
+            -2.513        241.513         0.000
+            -0.000         -0.000       230.905
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+          -123.050        -42.965         0.000
+           -36.891       -133.215        -0.000
+            -0.000          0.000      -179.145
+
+Total shielding tensor (ppm): 
+           124.776        -45.130         0.000
+           -39.404        108.298        -0.000
+            -0.000          0.000        51.760
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO           230.905          241.836          247.504  iso=     240.082
+ sPSO          -179.145         -168.348          -87.917  iso=    -145.137
+        ---------------  ---------------  ---------------
+ Total           51.760           73.488          159.587  iso=      94.945
+
+ Orientation: 
+  X          -0.0000009   -0.6453061    0.7639241
+  Y          -0.0000005   -0.7639241   -0.6453061
+  Z           1.0000000   -0.0000009    0.0000004
+
+ --------------
+ Nucleus   2F :
+ --------------
+
+Diamagnetic contribution to the shielding tensor (ppm) : 
+           483.408        -11.194         0.000
+           -15.840        475.961        -0.000
+             0.000         -0.000       464.622
+
+Paramagnetic contribution to the shielding tensor (ppm): 
+           -49.011         28.133         0.000
+            32.153        -98.179         0.000
+            -0.000          0.000       -87.288
+
+Total shielding tensor (ppm): 
+           434.397         16.939         0.000
+            16.313        377.782         0.000
+            -0.000          0.000       377.334
+
+
+ Diagonalized sT*s matrix:
+ 
+ sDSO           483.330          464.622          476.039  iso=     474.664
+ sPSO          -110.070          -87.288          -37.120  iso=     -78.159
+        ---------------  ---------------  ---------------
+ Total          373.261          377.334          438.918  iso=     396.504
+
+ Orientation: 
+  X          -0.2627950   -0.0000190   -0.9648517
+  Y           0.9648517    0.0000636   -0.2627950
+  Z          -0.0000664    1.0000000   -0.0000016
+
+
+
+--------------------------------
+CHEMICAL SHIELDING SUMMARY (ppm)
+--------------------------------
+
+
+  Nucleus  Element    Isotropic     Anisotropy
+  -------  -------  ------------   ------------
+      3       H           30.665          8.765 
+      4       H           30.058          7.526 
+      5       H           30.058          7.526 
+      6       H           26.968          5.759 
+      7       H           26.968          5.759 
+      0       C          162.074         24.643 
+      1       C           94.945         96.963 
+      2       F          396.504         63.621 
+
+
+NMR shielding tensor and spin rotation calculation done in   0.0 sec 
+
+
+-----------------------------------------------------------------------
+                     NMR SPIN-SPIN COUPLING CONSTANTS
+                     ================================
+
+    Number of nuclear pairs to calculate something:       28
+                                                        ----
+    Number of nuclear pairs to calculate DSO   terms:     28
+    Number of nuclear pairs to calculate PSO   terms:     28
+    Number of nuclear pairs to calculate FC    terms:     28
+    Number of nuclear pairs to calculate SD    terms:     28
+    Number of nuclear pairs to calculate SD/FC terms:     28
+-----------------------------------------------------------------------
+
+Performing DSO num. integration        ... done (   0.0 sec)
+
+Processing PSO nuclear pairs   ... done (   0.0 sec)
+Processing SD/FC nuclear pairs ... done (   0.0 sec)
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = C    1 
+ ( 13C  gnA =  1.405  13C  gnB =  1.405) r(AB) =     1.4947
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        1.4862         1.6148        0.0000
+        1.7096         0.0462        0.0000
+       -0.0000        -0.0000       -0.9872
+Paramagnetic contribution to J (Hz):
+       -1.0979        -1.1482       -0.0000
+       -1.0885        -0.0903        0.0000
+       -0.0000         0.0000       -1.7513
+Fermi-contact contribution to J (Hz):
+       52.1212         0.0000        0.0000
+        0.0000        52.1212        0.0000
+        0.0000         0.0000       52.1212
+Spin-dipolar contribution to J (Hz):
+        1.4904         0.8567       -0.0000
+        0.6722         0.9359       -0.0000
+        0.0000         0.0000        0.5614
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -4.9695        -7.3129       -0.0000
+       -7.3129        -0.1404       -0.0000
+       -0.0000        -0.0000        5.1099
+
+Total spin-spin coupling tensor J (Hz):
+       49.0304        -5.9897       -0.0000
+       -6.0197        52.8725       -0.0000
+       -0.0000         0.0000       55.0540
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,1](DSO)            2.569           -0.987           -1.036  iso=      0.182
+ J[0,1](PSO)           -1.813           -1.751            0.625  iso=     -0.980
+ J[0,1](FC)            52.121           52.121           52.121  iso=     52.121
+ J[0,1](SD)             2.026            0.561            0.401  iso=      0.996
+ J[0,1](SD/FC)        -10.256            5.110            5.146  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,1](Total)         44.647           55.054           57.256  iso=     52.319
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = F    2 
+ ( 13C  gnA =  1.405  19F  gnB =  5.258) r(AB) =     2.4007
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        3.4720         0.2537        0.0000
+       -0.4797        -2.0897       -0.0000
+       -0.0000        -0.0000       -1.8942
+Paramagnetic contribution to J (Hz):
+       -2.2276         2.7439       -0.0000
+        4.0456        -6.7116        0.0000
+       -0.0000         0.0000        4.8079
+Fermi-contact contribution to J (Hz):
+       20.8965         0.0000        0.0000
+        0.0000        20.8965        0.0000
+        0.0000         0.0000       20.8965
+Spin-dipolar contribution to J (Hz):
+        1.9766        -0.6373       -0.0000
+        1.6245         1.2041       -0.0000
+        0.0000        -0.0000       -0.2707
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -7.2227       -14.7460       -0.0000
+      -14.7460        -1.3775       -0.0000
+       -0.0000        -0.0000        8.5990
+
+Total spin-spin coupling tensor J (Hz):
+       16.8947       -12.3856       -0.0000
+       -9.5556        11.9219        0.0000
+       -0.0000        -0.0000       32.1385
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,2](DSO)            0.232            1.150           -1.894  iso=     -0.171
+ J[0,2](PSO)           -1.381           -7.558            4.808  iso=     -1.377
+ J[0,2](FC)            20.897           20.897           20.897  iso=     20.897
+ J[0,2](SD)             2.032            1.149           -0.271  iso=      0.970
+ J[0,2](SD/FC)        -18.567            9.967            8.599  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,2](Total)          3.213           25.603           32.139  iso=     20.318
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = H    3 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     1.0915
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        6.6886        -9.7770       -0.0000
+       -9.5101         1.0367        0.0000
+       -0.0000        -0.0000       -5.9407
+Paramagnetic contribution to J (Hz):
+       -3.2464         7.6386        0.0000
+        7.5216         1.3186        0.0000
+       -0.0000        -0.0000        6.4007
+Fermi-contact contribution to J (Hz):
+      137.3836         0.0000        0.0000
+        0.0000       137.3836        0.0000
+        0.0000         0.0000      137.3836
+Spin-dipolar contribution to J (Hz):
+        0.0890         0.0381        0.0000
+        0.1230         0.0946       -0.0000
+       -0.0000         0.0000        0.3092
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        3.8861        -5.1288       -0.0000
+       -5.1288        -0.3429        0.0000
+       -0.0000         0.0000       -3.5420
+
+Total spin-spin coupling tensor J (Hz):
+      144.8009        -7.2293        0.0000
+       -6.9943       139.4906        0.0000
+       -0.0000         0.0000      134.6108
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,3](DSO)           -6.161           -5.941           13.886  iso=      0.595
+ J[0,3](PSO)            6.936            6.401           -8.864  iso=      1.491
+ J[0,3](FC)           137.384          137.384          137.384  iso=    137.384
+ J[0,3](SD)             0.168            0.309            0.015  iso=      0.164
+ J[0,3](SD/FC)         -3.773           -3.542            7.316  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,3](Total)        134.554          134.611          149.737  iso=    139.634
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = H    4 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     1.0926
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -6.2153         0.2199       -0.4740
+        0.0550         0.8501       -9.5105
+       -0.2403        -9.3913        7.2385
+Paramagnetic contribution to J (Hz):
+        6.7774        -0.0708        0.4231
+       -0.1281         1.1123        7.2075
+        0.3428         7.1625       -3.7101
+Fermi-contact contribution to J (Hz):
+      137.4040         0.0000        0.0000
+        0.0000       137.4040        0.0000
+        0.0000         0.0000      137.4040
+Spin-dipolar contribution to J (Hz):
+        0.1903        -0.0287       -0.0240
+       -0.0410         0.1617        0.1465
+       -0.0219         0.1886        0.0335
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -3.5400         0.0408       -0.2982
+        0.0408         0.5335       -4.8690
+       -0.2982        -4.8690        3.0067
+
+Total spin-spin coupling tensor J (Hz):
+      134.6164         0.1612       -0.3732
+       -0.0734       140.0617       -7.0254
+       -0.2177        -6.9092      143.9727
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,4](DSO)           -6.231           -5.910           14.014  iso=      0.624
+ J[0,4](PSO)            6.784            6.272           -8.876  iso=      1.393
+ J[0,4](FC)           137.404          137.404          137.404  iso=    137.404
+ J[0,4](SD)             0.175            0.291           -0.081  iso=      0.129
+ J[0,4](SD/FC)         -3.602           -3.195            6.798  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,4](Total)        134.530          134.863          149.258  iso=    139.550
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = H    5 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     1.0926
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -6.2153         0.2199        0.4740
+        0.0550         0.8501        9.5105
+        0.2403         9.3913        7.2385
+Paramagnetic contribution to J (Hz):
+        6.7774        -0.0708       -0.4231
+       -0.1281         1.1123       -7.2075
+       -0.3427        -7.1625       -3.7101
+Fermi-contact contribution to J (Hz):
+      137.4040         0.0000        0.0000
+        0.0000       137.4040        0.0000
+        0.0000         0.0000      137.4040
+Spin-dipolar contribution to J (Hz):
+        0.1903        -0.0287        0.0240
+       -0.0410         0.1617       -0.1465
+        0.0219        -0.1886        0.0335
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -3.5400         0.0408        0.2982
+        0.0408         0.5335        4.8690
+        0.2982         4.8690        3.0068
+
+Total spin-spin coupling tensor J (Hz):
+      134.6165         0.1612        0.3731
+       -0.0734       140.0618        7.0254
+        0.2177         6.9092      143.9727
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,5](DSO)           -6.231           -5.910           14.014  iso=      0.624
+ J[0,5](PSO)            6.784            6.272           -8.876  iso=      1.393
+ J[0,5](FC)           137.404          137.404          137.404  iso=    137.404
+ J[0,5](SD)             0.175            0.291           -0.081  iso=      0.129
+ J[0,5](SD/FC)         -3.602           -3.195            6.798  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,5](Total)        134.530          134.863          149.258  iso=    139.550
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = H    6 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     2.1407
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -0.3831         1.2742        0.7459
+        2.1531         0.3905        0.9329
+        1.8546         1.5468       -0.8018
+Paramagnetic contribution to J (Hz):
+        0.3617        -0.6741       -0.4221
+       -1.2074        -0.1743       -0.4412
+       -1.1283        -1.1406       -0.0119
+Fermi-contact contribution to J (Hz):
+       -0.8703         0.0000        0.0000
+        0.0000        -0.8703        0.0000
+        0.0000         0.0000       -0.8703
+Spin-dipolar contribution to J (Hz):
+        0.0532         0.0918        0.2348
+       -0.1442         0.1094       -0.0125
+       -0.0253        -0.1895       -0.0396
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        0.6298         0.4391        0.9077
+        0.4391         0.4373       -0.3542
+        0.9077        -0.3542       -1.0669
+
+Total spin-spin coupling tensor J (Hz):
+       -0.2086         1.1310        1.4663
+        1.2405        -0.1073        0.1251
+        1.6087        -0.1374       -2.7905
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,6](DSO)           -1.298            2.143           -1.639  iso=     -0.265
+ J[0,6](PSO)            0.756           -1.195            0.614  iso=      0.059
+ J[0,6](FC)            -0.870           -0.870           -0.870  iso=     -0.870
+ J[0,6](SD)             0.187            0.062           -0.126  iso=      0.041
+ J[0,6](SD/FC)          0.448            1.115           -1.563  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,6](Total)         -0.777            1.255           -3.585  iso=     -1.035
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    0 NUCLEUS B = H    7 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     2.1407
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -0.3831         1.2742       -0.7459
+        2.1531         0.3905       -0.9329
+       -1.8546        -1.5468       -0.8018
+Paramagnetic contribution to J (Hz):
+        0.3617        -0.6741        0.4221
+       -1.2074        -0.1743        0.4412
+        1.1283         1.1406       -0.0119
+Fermi-contact contribution to J (Hz):
+       -0.8703         0.0000        0.0000
+        0.0000        -0.8703        0.0000
+        0.0000         0.0000       -0.8703
+Spin-dipolar contribution to J (Hz):
+        0.0532         0.0918       -0.2348
+       -0.1442         0.1094        0.0125
+        0.0253         0.1895       -0.0396
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        0.6298         0.4391       -0.9077
+        0.4391         0.4373        0.3542
+       -0.9077         0.3542       -1.0669
+
+Total spin-spin coupling tensor J (Hz):
+       -0.2086         1.1310       -1.4663
+        1.2405        -0.1073       -0.1251
+       -1.6087         0.1374       -2.7905
+
+ Diagonalized JT*J matrix:
+ 
+ J[0,7](DSO)           -1.298            2.143           -1.639  iso=     -0.265
+ J[0,7](PSO)            0.756           -1.195            0.614  iso=      0.059
+ J[0,7](FC)            -0.870           -0.870           -0.870  iso=     -0.870
+ J[0,7](SD)             0.187            0.062           -0.126  iso=      0.041
+ J[0,7](SD/FC)          0.448            1.115           -1.563  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[0,7](Total)         -0.777            1.255           -3.585  iso=     -1.035
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = F    2 
+ ( 13C  gnA =  1.405  19F  gnB =  5.258) r(AB) =     1.4051
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        7.6447       -10.8136        0.0000
+      -10.6372         1.0056       -0.0000
+       -0.0000         0.0000       -6.7419
+Paramagnetic contribution to J (Hz):
+       10.0837        37.4788        0.0000
+       37.8301        33.4139        0.0000
+        0.0001         0.0001       50.9115
+Fermi-contact contribution to J (Hz):
+     -226.3456         0.0000        0.0000
+        0.0000      -226.3456        0.0000
+        0.0000         0.0000     -226.3456
+Spin-dipolar contribution to J (Hz):
+       33.7345       -16.7966       -0.0000
+      -18.7620        23.3190       -0.0000
+        0.0000        -0.0000       10.7575
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+      -38.2577        56.4626       -0.0000
+       56.4626        -1.9305        0.0000
+       -0.0000         0.0000       40.1967
+
+Total spin-spin coupling tensor J (Hz):
+     -213.1403        66.3313       -0.0000
+       64.8935      -170.5377        0.0001
+        0.0001         0.0001     -131.2219
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,2](DSO)           -6.902           -6.742           15.552  iso=      0.636
+ J[1,2](PSO)           61.167           50.911          -17.669  iso=     31.470
+ J[1,2](FC)          -226.346         -226.346         -226.346  iso=   -226.346
+ J[1,2](SD)            10.006           10.757           47.047  iso=     22.604
+ J[1,2](SD/FC)         39.218           40.197          -79.406  iso=      0.003
+              ---------------  ---------------  ---------------  ---------------
+ J[1,2](Total)       -122.856         -131.222         -260.822  iso=   -171.633
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = H    3 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     2.1504
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        2.4738         0.9341       -0.0000
+       -0.5566        -1.7083        0.0000
+        0.0000         0.0000       -1.3605
+Paramagnetic contribution to J (Hz):
+       -1.5742        -0.4744       -0.0000
+        0.1680         1.1745        0.0000
+        0.0000         0.0000        0.9684
+Fermi-contact contribution to J (Hz):
+        3.7628         0.0000        0.0000
+        0.0000         3.7628        0.0000
+        0.0000         0.0000        3.7628
+Spin-dipolar contribution to J (Hz):
+        0.1211        -0.0421        0.0000
+        0.2282        -0.0485        0.0000
+        0.0000         0.0000        0.2427
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        1.1014         0.9055       -0.0000
+        0.9055        -1.8737        0.0000
+       -0.0000         0.0000        0.7723
+
+Total spin-spin coupling tensor J (Hz):
+        5.8850         1.3231       -0.0000
+        0.7451         1.3068        0.0000
+        0.0000         0.0000        4.3858
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,3](DSO)           -1.539           -1.360            2.305  iso=     -0.198
+ J[1,3](PSO)            1.077            0.968           -1.477  iso=      0.190
+ J[1,3](FC)             3.763            3.763            3.763  iso=      3.763
+ J[1,3](SD)            -0.083            0.243            0.156  iso=      0.105
+ J[1,3](SD/FC)         -2.126            0.772            1.354  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[1,3](Total)          1.092            4.386            6.100  iso=      3.859
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = H    4 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     2.1273
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -0.4740         1.5277       -0.7580
+        1.8941         0.6229       -0.9502
+       -1.6339        -1.6718       -0.6922
+Paramagnetic contribution to J (Hz):
+        0.2846        -1.0148        0.5005
+       -1.2662        -0.4558        0.6475
+        1.2424         1.6404        0.1143
+Fermi-contact contribution to J (Hz):
+       -5.8782         0.0000        0.0000
+        0.0000        -5.8782        0.0000
+        0.0000         0.0000       -5.8782
+Spin-dipolar contribution to J (Hz):
+        0.0881         0.0798       -0.2065
+       -0.0838         0.1771       -0.0397
+        0.0251         0.2085       -0.0549
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        0.2712         0.5633       -0.7159
+        0.5633         0.5944        0.5984
+       -0.7159         0.5984       -0.8655
+
+Total spin-spin coupling tensor J (Hz):
+       -5.7082         1.1561       -1.1798
+        1.1074        -4.9396        0.2561
+       -1.0822         0.7755       -7.3764
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,4](DSO)            2.100           -1.323           -1.321  iso=     -0.181
+ J[1,4](PSO)           -1.475            0.857            0.561  iso=     -0.019
+ J[1,4](FC)            -5.878           -5.878           -5.878  iso=     -5.878
+ J[1,4](SD)             0.139            0.184           -0.112  iso=      0.070
+ J[1,4](SD/FC)          1.005            0.493           -1.498  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[1,4](Total)         -4.108           -5.667           -8.249  iso=     -6.008
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = H    5 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     2.1273
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -0.4740         1.5277        0.7580
+        1.8941         0.6229        0.9502
+        1.6339         1.6718       -0.6922
+Paramagnetic contribution to J (Hz):
+        0.2846        -1.0148       -0.5005
+       -1.2662        -0.4558       -0.6475
+       -1.2424        -1.6404        0.1143
+Fermi-contact contribution to J (Hz):
+       -5.8782         0.0000        0.0000
+        0.0000        -5.8782        0.0000
+        0.0000         0.0000       -5.8782
+Spin-dipolar contribution to J (Hz):
+        0.0881         0.0798        0.2065
+       -0.0838         0.1771        0.0397
+       -0.0251        -0.2085       -0.0549
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        0.2712         0.5633        0.7159
+        0.5633         0.5944       -0.5984
+        0.7159        -0.5984       -0.8655
+
+Total spin-spin coupling tensor J (Hz):
+       -5.7082         1.1561        1.1798
+        1.1074        -4.9396       -0.2561
+        1.0822        -0.7755       -7.3764
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,5](DSO)            2.100           -1.323           -1.321  iso=     -0.181
+ J[1,5](PSO)           -1.475            0.857            0.561  iso=     -0.019
+ J[1,5](FC)            -5.878           -5.878           -5.878  iso=     -5.878
+ J[1,5](SD)             0.139            0.184           -0.112  iso=      0.070
+ J[1,5](SD/FC)          1.005            0.493           -1.498  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[1,5](Total)         -4.108           -5.667           -8.249  iso=     -6.008
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = H    6 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     1.0978
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.8299         0.5790        0.7425
+        0.7394         0.8402        9.3810
+        0.9380         9.0144        7.6741
+Paramagnetic contribution to J (Hz):
+        6.0543        -1.6263       -0.2427
+       -1.6588        -0.2160       -7.1089
+       -0.2380        -7.0046       -5.8145
+Fermi-contact contribution to J (Hz):
+      157.7018         0.0000        0.0000
+        0.0000       157.7018        0.0000
+        0.0000         0.0000      157.7018
+Spin-dipolar contribution to J (Hz):
+        0.1589        -0.1168       -0.1933
+        0.0493         0.2492       -0.0504
+        0.0295        -0.2308        0.0444
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -3.2632        -1.0642       -1.4636
+       -1.0642         1.8996        4.8908
+       -1.4636         4.8908        1.3633
+
+Total spin-spin coupling tensor J (Hz):
+      154.8219        -2.2282       -1.1571
+       -1.9342       160.4749        7.1124
+       -0.7341         6.6699      160.9692
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,6](DSO)           -5.594           -4.411           12.688  iso=      0.895
+ J[1,6](PSO)            3.926            5.391           -9.293  iso=      0.008
+ J[1,6](FC)           157.702          157.702          157.702  iso=    157.702
+ J[1,6](SD)             0.284            0.135            0.034  iso=      0.151
+ J[1,6](SD/FC)         -3.059           -3.773            6.832  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[1,6](Total)        153.259          155.044          167.963  iso=    158.755
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = C    1 NUCLEUS B = H    7 
+ ( 13C  gnA =  1.405   1H  gnB =  5.586) r(AB) =     1.0978
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.8299         0.5790       -0.7425
+        0.7394         0.8402       -9.3810
+       -0.9380        -9.0144        7.6741
+Paramagnetic contribution to J (Hz):
+        6.0543        -1.6263        0.2427
+       -1.6588        -0.2160        7.1089
+        0.2380         7.0046       -5.8145
+Fermi-contact contribution to J (Hz):
+      157.7017         0.0000        0.0000
+        0.0000       157.7017        0.0000
+        0.0000         0.0000      157.7017
+Spin-dipolar contribution to J (Hz):
+        0.1589        -0.1168        0.1933
+        0.0493         0.2492        0.0504
+       -0.0295         0.2308        0.0444
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -3.2632        -1.0642        1.4636
+       -1.0642         1.8996       -4.8908
+        1.4636        -4.8908        1.3633
+
+Total spin-spin coupling tensor J (Hz):
+      154.8217        -2.2282        1.1571
+       -1.9342       160.4747       -7.1124
+        0.7341        -6.6699      160.9690
+
+ Diagonalized JT*J matrix:
+ 
+ J[1,7](DSO)           -5.594           -4.411           12.688  iso=      0.895
+ J[1,7](PSO)            3.926            5.391           -9.293  iso=      0.008
+ J[1,7](FC)           157.702          157.702          157.702  iso=    157.702
+ J[1,7](SD)             0.284            0.135            0.034  iso=      0.151
+ J[1,7](SD/FC)         -3.059           -3.773            6.832  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[1,7](Total)        153.259          155.044          167.963  iso=    158.755
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = F    2 NUCLEUS B = H    3 
+ ( 19F  gnA =  5.258   1H  gnB =  5.586) r(AB) =     3.3497
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        3.2235        -2.1114       -0.0000
+       -2.3608        -4.7482       -0.0000
+        0.0000        -0.0000       -5.0134
+Paramagnetic contribution to J (Hz):
+        1.1940         2.5960        0.0000
+        5.6359         0.7831       -0.0000
+        0.0000        -0.0000        0.5074
+Fermi-contact contribution to J (Hz):
+       47.0885         0.0000        0.0000
+        0.0000        47.0885        0.0000
+        0.0000         0.0000       47.0885
+Spin-dipolar contribution to J (Hz):
+       -0.2930        -0.4200        0.0000
+       -0.0065        -0.9436        0.0000
+       -0.0000         0.0000        0.8919
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+      -15.0902         3.6642       -0.0000
+        3.6642         7.2714        0.0000
+       -0.0000         0.0000        7.7874
+
+Total spin-spin coupling tensor J (Hz):
+       36.1229         3.7289        0.0000
+        6.9329        49.4512       -0.0000
+       -0.0000        -0.0000       51.2618
+
+ Diagonalized JT*J matrix:
+ 
+ J[2,3](DSO)            3.716           -5.013           -5.241  iso=     -2.179
+ J[2,3](PSO)           -1.545            0.507            3.523  iso=      0.828
+ J[2,3](FC)            47.088           47.088           47.088  iso=     47.088
+ J[2,3](SD)            -0.233            0.892           -1.004  iso=     -0.115
+ J[2,3](SD/FC)        -14.767            7.787            6.949  iso=     -0.010
+              ---------------  ---------------  ---------------  ---------------
+ J[2,3](Total)         34.259           51.262           51.315  iso=     45.612
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = F    2 NUCLEUS B = H    4 
+ ( 19F  gnA =  5.258   1H  gnB =  5.586) r(AB) =     2.6580
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        5.2922         1.2155       -2.8915
+        4.5600        -3.9616       -0.9554
+       -5.7752        -0.4615       -2.6527
+Paramagnetic contribution to J (Hz):
+       -0.8050         2.9006       -1.3949
+       -1.9713         4.1148        0.3766
+        1.7362        -3.4303        2.0259
+Fermi-contact contribution to J (Hz):
+        6.9296         0.0000        0.0000
+        0.0000         6.9296        0.0000
+        0.0000         0.0000        6.9296
+Spin-dipolar contribution to J (Hz):
+       -1.0933         0.5119       -0.3848
+       -0.0217        -0.3838        0.3619
+        0.6123         0.6459        0.2186
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.2678         2.0210       -1.1063
+        2.0210         0.1920        0.5516
+       -1.1063         0.5516        0.0792
+
+Total spin-spin coupling tensor J (Hz):
+       10.0557         6.6490       -5.7775
+        4.5880         6.8910        0.3346
+       -4.5331        -2.6943        6.6006
+
+ Diagonalized JT*J matrix:
+ 
+ J[2,4](DSO)           -3.621           -3.921            6.220  iso=     -0.441
+ J[2,4](PSO)            1.754            1.328            2.253  iso=      1.779
+ J[2,4](FC)             6.930            6.930            6.930  iso=      6.930
+ J[2,4](SD)            -1.020            0.507           -0.746  iso=     -0.420
+ J[2,4](SD/FC)         -2.605            0.667            1.941  iso=      0.001
+              ---------------  ---------------  ---------------  ---------------
+ J[2,4](Total)          1.438            5.511           16.598  iso=      7.849
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = F    2 NUCLEUS B = H    5 
+ ( 19F  gnA =  5.258   1H  gnB =  5.586) r(AB) =     2.6580
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        5.2922         1.2155        2.8915
+        4.5600        -3.9616        0.9554
+        5.7752         0.4615       -2.6527
+Paramagnetic contribution to J (Hz):
+       -0.8050         2.9006        1.3949
+       -1.9713         4.1148       -0.3765
+       -1.7362         3.4303        2.0259
+Fermi-contact contribution to J (Hz):
+        6.9296         0.0000        0.0000
+        0.0000         6.9296        0.0000
+        0.0000         0.0000        6.9296
+Spin-dipolar contribution to J (Hz):
+       -1.0933         0.5119        0.3848
+       -0.0217        -0.3838       -0.3619
+       -0.6123        -0.6459        0.2186
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.2678         2.0210        1.1063
+        2.0210         0.1920       -0.5516
+        1.1063        -0.5516        0.0792
+
+Total spin-spin coupling tensor J (Hz):
+       10.0557         6.6490        5.7775
+        4.5880         6.8910       -0.3345
+        4.5331         2.6943        6.6006
+
+ Diagonalized JT*J matrix:
+ 
+ J[2,5](DSO)           -3.621           -3.921            6.220  iso=     -0.441
+ J[2,5](PSO)            1.755            1.328            2.253  iso=      1.779
+ J[2,5](FC)             6.930            6.930            6.930  iso=      6.930
+ J[2,5](SD)            -1.020            0.507           -0.746  iso=     -0.420
+ J[2,5](SD/FC)         -2.605            0.667            1.941  iso=      0.001
+              ---------------  ---------------  ---------------  ---------------
+ J[2,5](Total)          1.438            5.511           16.598  iso=      7.849
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = F    2 NUCLEUS B = H    6 
+ ( 19F  gnA =  5.258   1H  gnB =  5.586) r(AB) =     2.0301
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -3.5892        -8.1687       -4.8357
+      -11.6939         4.1371        7.1207
+       -9.1432        10.0360       -4.6907
+Paramagnetic contribution to J (Hz):
+        5.7506         7.6212        5.6507
+        5.7036         7.6012        5.1524
+        2.7265         3.3936       17.4233
+Fermi-contact contribution to J (Hz):
+       47.6707         0.0000        0.0000
+        0.0000        47.6707        0.0000
+        0.0000         0.0000       47.6707
+Spin-dipolar contribution to J (Hz):
+       -3.8348         1.7010       -5.2309
+        4.8064        -1.5539       -3.0085
+       -1.2212        -5.6056       -4.6591
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       12.0944        -7.6378       -4.4370
+       -7.6378         4.6011      -11.6396
+       -4.4370       -11.6396      -16.6926
+
+Total spin-spin coupling tensor J (Hz):
+       58.0917        -6.4843       -8.8530
+       -8.8216        62.4562       -2.3750
+      -12.0749        -3.8156       39.0516
+
+ Diagonalized JT*J matrix:
+ 
+ J[2,6](DSO)           -7.866           -9.675           13.399  iso=     -1.381
+ J[2,6](PSO)           20.751            9.477            0.547  iso=     10.258
+ J[2,6](FC)            47.671           47.671           47.671  iso=     47.671
+ J[2,6](SD)            -7.765            3.849           -6.132  iso=     -3.349
+ J[2,6](SD/FC)        -19.601            6.237           13.367  iso=      0.001
+              ---------------  ---------------  ---------------  ---------------
+ J[2,6](Total)         33.189           57.558           68.852  iso=     53.200
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = F    2 NUCLEUS B = H    7 
+ ( 19F  gnA =  5.258   1H  gnB =  5.586) r(AB) =     2.0301
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -3.5892        -8.1687        4.8357
+      -11.6939         4.1371       -7.1207
+        9.1432       -10.0360       -4.6907
+Paramagnetic contribution to J (Hz):
+        5.7505         7.6212       -5.6507
+        5.7036         7.6012       -5.1524
+       -2.7265        -3.3936       17.4232
+Fermi-contact contribution to J (Hz):
+       47.6706         0.0000        0.0000
+        0.0000        47.6706        0.0000
+        0.0000         0.0000       47.6706
+Spin-dipolar contribution to J (Hz):
+       -3.8348         1.7010        5.2309
+        4.8064        -1.5539        3.0085
+        1.2212         5.6056       -4.6591
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       12.0944        -7.6378        4.4370
+       -7.6378         4.6011       11.6395
+        4.4370        11.6395      -16.6926
+
+Total spin-spin coupling tensor J (Hz):
+       58.0916        -6.4843        8.8530
+       -8.8216        62.4561        2.3749
+       12.0749         3.8156       39.0515
+
+ Diagonalized JT*J matrix:
+ 
+ J[2,7](DSO)           -7.866           -9.675           13.399  iso=     -1.381
+ J[2,7](PSO)           20.751            9.477            0.547  iso=     10.258
+ J[2,7](FC)            47.671           47.671           47.671  iso=     47.671
+ J[2,7](SD)            -7.765            3.849           -6.132  iso=     -3.349
+ J[2,7](SD/FC)        -19.601            6.237           13.367  iso=      0.001
+              ---------------  ---------------  ---------------  ---------------
+ J[2,7](Total)         33.189           57.558           68.852  iso=     53.200
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    3 NUCLEUS B = H    4 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     1.7768
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.1522        -2.0251        0.9184
+       -7.9494         0.7926       -2.3930
+        8.3105        -7.3999       -4.0344
+Paramagnetic contribution to J (Hz):
+        4.3942         0.6253       -0.6620
+        5.0935        -0.0034        0.7604
+       -6.3306         4.6495        3.5032
+Fermi-contact contribution to J (Hz):
+      -12.7808         0.0000        0.0000
+        0.0000       -12.7808        0.0000
+        0.0000         0.0000      -12.7808
+Spin-dipolar contribution to J (Hz):
+        0.3581         0.2907       -0.9749
+       -0.5537        -0.0300        0.3138
+        0.2115        -0.5988        0.3243
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.3739         1.9730        1.7453
+        1.9730         0.9285        1.8962
+        1.7453         1.8962       -0.5544
+
+Total spin-spin coupling tensor J (Hz):
+      -13.5547         0.8639        1.0267
+       -1.4366       -11.0931        0.5773
+        3.9366        -1.4529      -13.5421
+
+ Diagonalized JT*J matrix:
+ 
+ J[3,4](DSO)            7.304           -6.585           -9.113  iso=     -2.798
+ J[3,4](PSO)           -3.650            4.166            7.378  iso=      2.631
+ J[3,4](FC)           -12.781          -12.781          -12.781  iso=    -12.781
+ J[3,4](SD)             0.162           -0.228            0.718  iso=      0.217
+ J[3,4](SD/FC)         -1.635            3.837           -2.202  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[3,4](Total)        -10.600          -11.591          -15.999  iso=    -12.730
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    3 NUCLEUS B = H    5 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     1.7768
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.1522        -2.0251       -0.9184
+       -7.9494         0.7926        2.3930
+       -8.3105         7.3999       -4.0344
+Paramagnetic contribution to J (Hz):
+        4.3942         0.6253        0.6620
+        5.0935        -0.0034       -0.7604
+        6.3306        -4.6495        3.5032
+Fermi-contact contribution to J (Hz):
+      -12.7808         0.0000        0.0000
+        0.0000       -12.7808        0.0000
+        0.0000         0.0000      -12.7808
+Spin-dipolar contribution to J (Hz):
+        0.3581         0.2907        0.9749
+       -0.5537        -0.0300       -0.3138
+       -0.2115         0.5988        0.3243
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.3739         1.9730       -1.7453
+        1.9730         0.9285       -1.8962
+       -1.7453        -1.8962       -0.5544
+
+Total spin-spin coupling tensor J (Hz):
+      -13.5547         0.8639       -1.0267
+       -1.4366       -11.0931       -0.5773
+       -3.9366         1.4529      -13.5421
+
+ Diagonalized JT*J matrix:
+ 
+ J[3,5](DSO)            7.304           -6.585           -9.113  iso=     -2.798
+ J[3,5](PSO)           -3.650            4.166            7.378  iso=      2.631
+ J[3,5](FC)           -12.781          -12.781          -12.781  iso=    -12.781
+ J[3,5](SD)             0.162           -0.228            0.718  iso=      0.217
+ J[3,5](SD/FC)         -1.635            3.837           -2.202  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[3,5](Total)        -10.600          -11.591          -15.999  iso=    -12.730
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    3 NUCLEUS B = H    6 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     2.4976
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        1.6976        -0.8879        0.5747
+        4.6237        -2.5031        0.5317
+        4.7894        -0.1912       -1.2369
+Paramagnetic contribution to J (Hz):
+       -0.9324         1.0363       -0.1813
+       -3.4530         1.8257       -0.2454
+       -3.6283         0.3827        0.7711
+Fermi-contact contribution to J (Hz):
+        0.7999         0.0000        0.0000
+        0.0000         0.7999        0.0000
+        0.0000         0.0000        0.7999
+Spin-dipolar contribution to J (Hz):
+        0.1438        -0.0519       -0.0831
+        0.0644         0.1160        0.1443
+        0.0714         0.0195        0.0227
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.0318        -0.0692        0.2916
+       -0.0692        -0.2452       -0.0864
+        0.2916        -0.0864        0.2770
+
+Total spin-spin coupling tensor J (Hz):
+        1.6772         0.0272        0.6019
+        1.1658        -0.0066        0.3442
+        1.5240         0.1247        0.6339
+
+ Diagonalized JT*J matrix:
+ 
+ J[3,6](DSO)           -2.108           -3.133            3.198  iso=     -0.681
+ J[3,6](PSO)            1.353            2.343           -2.032  iso=      0.555
+ J[3,6](FC)             0.800            0.800            0.800  iso=      0.800
+ J[3,6](SD)             0.009            0.146            0.128  iso=      0.094
+ J[3,6](SD/FC)         -0.051           -0.135            0.186  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[3,6](Total)          0.003            0.021            2.281  iso=      0.768
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    3 NUCLEUS B = H    7 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     2.4976
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+        1.6976        -0.8879       -0.5747
+        4.6237        -2.5031       -0.5317
+       -4.7894         0.1912       -1.2369
+Paramagnetic contribution to J (Hz):
+       -0.9324         1.0363        0.1813
+       -3.4530         1.8257        0.2454
+        3.6283        -0.3827        0.7711
+Fermi-contact contribution to J (Hz):
+        0.7999         0.0000        0.0000
+        0.0000         0.7999        0.0000
+        0.0000         0.0000        0.7999
+Spin-dipolar contribution to J (Hz):
+        0.1438        -0.0519        0.0831
+        0.0644         0.1160       -0.1443
+       -0.0714        -0.0195        0.0227
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.0318        -0.0692       -0.2916
+       -0.0692        -0.2452        0.0864
+       -0.2916         0.0864        0.2770
+
+Total spin-spin coupling tensor J (Hz):
+        1.6772         0.0272       -0.6019
+        1.1658        -0.0067       -0.3442
+       -1.5240        -0.1247        0.6339
+
+ Diagonalized JT*J matrix:
+ 
+ J[3,7](DSO)           -2.108           -3.133            3.198  iso=     -0.681
+ J[3,7](PSO)            1.353            2.343           -2.032  iso=      0.555
+ J[3,7](FC)             0.800            0.800            0.800  iso=      0.800
+ J[3,7](SD)             0.008            0.146            0.128  iso=      0.094
+ J[3,7](SD/FC)         -0.051           -0.135            0.186  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[3,7](Total)          0.003            0.021            2.281  iso=      0.768
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    4 NUCLEUS B = H    5 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     1.7700
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -6.8269        -0.5593        0.6633
+       -0.5593        -8.8045        5.3355
+       -0.6633        -5.3355        7.7252
+Paramagnetic contribution to J (Hz):
+        4.3174         0.5111       -0.4877
+        0.5112         7.1300       -4.1281
+        0.4877         4.1282       -3.9516
+Fermi-contact contribution to J (Hz):
+      -11.8979         0.0000        0.0000
+        0.0000       -11.8979        0.0000
+        0.0000         0.0000      -11.8979
+Spin-dipolar contribution to J (Hz):
+       -0.2304         0.0442        0.0162
+        0.0443         0.7634        0.8404
+       -0.0162        -0.8403        0.2094
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        3.8732        -0.0206       -0.0001
+       -0.0206        -2.4405        0.0001
+       -0.0001         0.0001       -1.4327
+
+Total spin-spin coupling tensor J (Hz):
+      -10.7647        -0.0246        0.1917
+       -0.0244       -15.2495        2.0479
+       -0.1919        -2.0475       -9.3476
+
+ Diagonalized JT*J matrix:
+ 
+ J[4,5](DSO)            7.611           -6.816           -8.701  iso=     -2.635
+ J[4,5](PSO)           -3.875            4.307            7.063  iso=      2.499
+ J[4,5](FC)           -11.898          -11.898          -11.898  iso=    -11.898
+ J[4,5](SD)             0.213           -0.231            0.760  iso=      0.247
+ J[4,5](SD/FC)         -1.439            3.873           -2.434  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[4,5](Total)         -9.388          -10.765          -15.209  iso=    -11.787
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    4 NUCLEUS B = H    6 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     2.4728
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -1.3510         2.2581       -1.6689
+        2.9114         2.9368       -2.9738
+        2.1356         2.8923       -3.4272
+Paramagnetic contribution to J (Hz):
+        1.0011        -1.2908        1.4524
+       -1.7448        -2.0378        2.6151
+       -1.7593        -2.4152        2.4565
+Fermi-contact contribution to J (Hz):
+        4.1425         0.0000        0.0000
+        0.0000         4.1425        0.0000
+        0.0000         0.0000        4.1425
+Spin-dipolar contribution to J (Hz):
+        0.0672         0.1107        0.0107
+        0.0884         0.0917       -0.1038
+        0.0045         0.0996        0.1607
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.3100        -0.0903       -0.0484
+       -0.0903         0.5235        0.0352
+       -0.0484         0.0352       -0.2136
+
+Total spin-spin coupling tensor J (Hz):
+        3.5499         0.9878       -0.2542
+        1.1648         5.6569       -0.4273
+        0.3324         0.6119        3.1190
+
+ Diagonalized JT*J matrix:
+ 
+ J[4,6](DSO)           -2.524           -3.452            4.135  iso=     -0.614
+ J[4,6](PSO)            1.603            2.479           -2.662  iso=      0.473
+ J[4,6](FC)             4.143            4.143            4.143  iso=      4.143
+ J[4,6](SD)             0.001            0.158            0.160  iso=      0.107
+ J[4,6](SD/FC)         -0.125           -0.199            0.324  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[4,6](Total)          3.098            3.128            6.100  iso=      4.109
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    4 NUCLEUS B = H    7 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     3.0451
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.1494         1.5224       -1.7558
+        2.1597        -1.8666       -3.3740
+       -2.2270        -3.2591       -2.2470
+Paramagnetic contribution to J (Hz):
+        4.2572        -1.0403        1.3533
+       -1.4232         1.6331        2.6999
+        1.6266         2.5109        1.8075
+Fermi-contact contribution to J (Hz):
+       12.6514         0.0000        0.0000
+        0.0000        12.6514        0.0000
+        0.0000         0.0000       12.6514
+Spin-dipolar contribution to J (Hz):
+        0.0045        -0.0546        0.0200
+       -0.0633        -0.0085        0.0446
+        0.0199         0.0244        0.0085
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.5725        -0.5573       -0.0339
+       -0.5573         0.0415        0.0023
+       -0.0339         0.0023        0.5309
+
+Total spin-spin coupling tensor J (Hz):
+       11.1911        -0.1298       -0.4163
+        0.1158        12.4509       -0.6272
+       -0.6144        -0.7215       12.7513
+
+ Diagonalized JT*J matrix:
+ 
+ J[4,7](DSO)           -5.810           -5.295            1.841  iso=     -3.088
+ J[4,7](PSO)            4.770            4.213           -1.285  iso=      2.566
+ J[4,7](FC)            12.651           12.651           12.651  iso=     12.651
+ J[4,7](SD)             0.004            0.049           -0.048  iso=      0.001
+ J[4,7](SD/FC)         -0.612            0.404            0.208  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[4,7](Total)         11.004           12.023           13.367  iso=     12.131
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    5 NUCLEUS B = H    6 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     3.0451
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -5.1494         1.5224        1.7558
+        2.1597        -1.8666        3.3740
+        2.2270         3.2591       -2.2470
+Paramagnetic contribution to J (Hz):
+        4.2572        -1.0403       -1.3533
+       -1.4232         1.6331       -2.6999
+       -1.6266        -2.5109        1.8075
+Fermi-contact contribution to J (Hz):
+       12.6514         0.0000        0.0000
+        0.0000        12.6514        0.0000
+        0.0000         0.0000       12.6514
+Spin-dipolar contribution to J (Hz):
+        0.0045        -0.0546       -0.0200
+       -0.0633        -0.0085       -0.0446
+       -0.0199        -0.0244        0.0085
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.5725        -0.5573        0.0339
+       -0.5573         0.0415       -0.0023
+        0.0339        -0.0023        0.5309
+
+Total spin-spin coupling tensor J (Hz):
+       11.1912        -0.1298        0.4163
+        0.1158        12.4509        0.6272
+        0.6144         0.7215       12.7513
+
+ Diagonalized JT*J matrix:
+ 
+ J[5,6](DSO)           -5.810           -5.295            1.841  iso=     -3.088
+ J[5,6](PSO)            4.770            4.213           -1.285  iso=      2.566
+ J[5,6](FC)            12.651           12.651           12.651  iso=     12.651
+ J[5,6](SD)             0.004            0.049           -0.048  iso=      0.001
+ J[5,6](SD/FC)         -0.612            0.404            0.208  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[5,6](Total)         11.004           12.023           13.367  iso=     12.131
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    5 NUCLEUS B = H    7 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     2.4728
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -1.3510         2.2581        1.6689
+        2.9114         2.9368        2.9738
+       -2.1356        -2.8923       -3.4272
+Paramagnetic contribution to J (Hz):
+        1.0011        -1.2908       -1.4524
+       -1.7448        -2.0378       -2.6151
+        1.7593         2.4152        2.4565
+Fermi-contact contribution to J (Hz):
+        4.1425         0.0000        0.0000
+        0.0000         4.1425        0.0000
+        0.0000         0.0000        4.1425
+Spin-dipolar contribution to J (Hz):
+        0.0672         0.1107       -0.0107
+        0.0884         0.0917        0.1038
+       -0.0045        -0.0996        0.1607
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+       -0.3100        -0.0903        0.0484
+       -0.0903         0.5235       -0.0352
+        0.0484        -0.0352       -0.2136
+
+Total spin-spin coupling tensor J (Hz):
+        3.5499         0.9878        0.2542
+        1.1648         5.6569        0.4273
+       -0.3324        -0.6119        3.1190
+
+ Diagonalized JT*J matrix:
+ 
+ J[5,7](DSO)           -2.524           -3.452            4.135  iso=     -0.614
+ J[5,7](PSO)            1.603            2.479           -2.662  iso=      0.473
+ J[5,7](FC)             4.143            4.143            4.143  iso=      4.143
+ J[5,7](SD)             0.001            0.158            0.160  iso=      0.107
+ J[5,7](SD/FC)         -0.125           -0.199            0.324  iso=     -0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[5,7](Total)          3.098            3.128            6.100  iso=      4.109
+
+
+
+-----------------------------------------------------------
+ NUCLEUS A = H    6 NUCLEUS B = H    7 
+ (  1H  gnA =  5.586   1H  gnB =  5.586) r(AB) =     1.7840
+-----------------------------------------------------------
+
+Diamagnetic contribution to J (Hz):
+       -6.3573         0.0301       -0.2348
+        0.0301        -8.9618       -5.6478
+        0.2348         5.6478        8.2547
+Paramagnetic contribution to J (Hz):
+        4.0926         0.0593        0.3460
+        0.0594         7.1576        4.3358
+       -0.3460        -4.3356       -4.7299
+Fermi-contact contribution to J (Hz):
+       -8.2685         0.0000        0.0000
+        0.0000        -8.2685        0.0000
+        0.0000         0.0000       -8.2685
+Spin-dipolar contribution to J (Hz):
+       -0.1273         0.0445       -0.0782
+        0.0446         0.8559       -0.7826
+        0.0782         0.7825        0.3108
+Spin-dipolar/Fermi contact cross term contribution to J (Hz):
+        3.7836        -0.7627        0.0002
+       -0.7627        -2.1759        0.0006
+        0.0002         0.0006       -1.6074
+
+Total spin-spin coupling tensor J (Hz):
+       -6.8768        -0.6288        0.0332
+       -0.6286       -11.3927       -2.0942
+       -0.0327         2.0953       -6.0403
+
+ Diagonalized JT*J matrix:
+ 
+ J[6,7](DSO)            8.014           -6.398           -8.681  iso=     -2.355
+ J[6,7](PSO)           -4.564            4.121            6.963  iso=      2.173
+ J[6,7](FC)            -8.268           -8.268           -8.268  iso=     -8.268
+ J[6,7](SD)             0.318           -0.123            0.844  iso=      0.346
+ J[6,7](SD/FC)         -1.614            3.877           -2.263  iso=      0.000
+              ---------------  ---------------  ---------------  ---------------
+ J[6,7](Total)         -6.114           -6.791          -11.405  iso=     -8.103
+
+
+
+-----------------------------------------------------------------------------
+                SUMMARY OF ISOTROPIC COUPLING CONSTANTS J (Hz)                
+-----------------------------------------------------------------------------
+                  0 C        1 C        2 F        3 H        4 H        5 H  
+      0 C        0.000     52.319     20.318    139.634    139.550    139.550
+      1 C       52.319      0.000   -171.633      3.859     -6.008     -6.008
+      2 F       20.318   -171.633      0.000     45.612      7.849      7.849
+      3 H      139.634      3.859     45.612      0.000    -12.730    -12.730
+      4 H      139.550     -6.008      7.849    -12.730      0.000    -11.787
+      5 H      139.550     -6.008      7.849    -12.730    -11.787      0.000
+      6 H       -1.035    158.755     53.200      0.768      4.109     12.131
+      7 H       -1.035    158.755     53.200      0.768     12.131      4.109
+                  6 H        7 H  
+      0 C       -1.035     -1.035
+      1 C      158.755    158.755
+      2 F       53.200     53.200
+      3 H        0.768      0.768
+      4 H        4.109     12.131
+      5 H       12.131      4.109
+      6 H        0.000     -8.103
+      7 H       -8.103      0.000
+
+NMR spin-spin coupling calculation done in   0.0 sec 
+
+Maximum memory used throughout the entire PROP-calculation: 6.4 MB
+
+--------------------------------
+SUGGESTED CITATIONS FOR THIS RUN
+--------------------------------
+
+Below you find a list of papers that are relevant to this ORCA run
+We neither can nor want to force you to cite these papers, but we appreciate if you do
+You receive ORCA, which is the product of decades of hard work by many enthusiastic individuals, for free
+The only thing we kindly ask in return is that you cite our papers,
+We deeply appreciate it, if you show your appreciation for ORCA by not just citing the generic ORCA reference.
+
+Please note that relegating all ORCA citations to the supporting information does *not* help us.
+SI sections are not indexed - citations you put there will not count into any citation statistics
+But we need these citations in order to attract the funding resources that allow us to do what we are doing
+
+Therefore, if you are a happy ORCA user, please consider citing a few of the papers listed below in the main body of your paper
+
+In addition to the list printed below, the program has created the file 05_fluoroethane_nmr.bibtex that contains the list in bibtex format
+You can import this file easily into all common literature databanks and citation aid programs
+
+It goes without saying that in many instances, there are alternative algorithms to achieve similar
+results as the ones you have gotten from ORCA. It is, of course, also the case that in some instances
+ORCA just re-implements algorithms worked out by others. We are fully aware of that and we are also
+fully appreciative of our colleagues work. Hence this citation list should not be read as indicating
+that the listed papers, which are focused on our own work, are the only ones worth citing. It simply
+meant to make it easier for users to cite ORCA specific papers. It is not a substitute for doing your
+own literature research and citing the relevant literature in a scientifically appropriate manner.
+
+List of essential papers. We consider these as the minimum necessary citations
+
+  1. Neese, F.
+     Software update: the ORCA program system, version 6.0
+     WIRES Comput. Molec. Sci. 2025 15(1), e70019
+     doi.org/10.1002/wcms.70019
+
+List of papers to cite with high priority. The work reported in these papers was absolutely
+necessary for this run to complete.
+Our perspective: the developers of density functionals and basis sets usually get cited in chemistry papers
+Good! But without the algorithms to do something with them, the functionals or basis sets would not do anything.
+Hence, in our opinion, the algorithm design and method developments papers are equally worthy of getting cited
+
+  1. Neese, F.
+     An improvement of the resolution of the identity approximation for the formation of the Coulomb matrix
+     J. Comp. Chem. 2003 24(14), 1740-1747
+     doi.org/10.1002/jcc.10318
+  2. Neese, F.; Wennmohs, F.; Hansen, A.; Becker, U.
+     Efficient, approximate and parallel Hartree-Fock and hybrid DFT calculations. A 'chain-of-spheres' algorithm for the Hartree-Fock exchange
+     Chem. Phys. 2009 356(1-3), 98-109
+     doi.org/10.1016/j.chemphys.2008.10.036
+  3. Grimme, S.; Bannwarth, C.; Dohm, S.; Hansen, A.; Pisarek, J.; Pracht, P.; Seibert, J.; Neese, F.
+     Fully Automated Quantum-Chemistry-Based Computation of Spin-Spin-Coupled Nuclear Magnetic Resonance Spectra
+     Angew. Chem., Int. Ed. 2017 56 , 14763-14769
+     doi.org/10.1002/anie.201708266
+  4. Stoychev, G.L.; Auer, A.A.; Neese, F.
+     Automatic Generation of Auxiliary Basis Sets
+     J. Theo. Comp. Chem. 2017 13 , 554-562
+     doi.org/10.1021/acs.jctc.6b01041
+  5. Stoychev, G.L.; Auer, A.A.; Izsak, R.; Neese, F.
+     Self-Consistent Field Calculation of Nuclear Magnetic Resonance Chemical Shielding Constants Using Gauge-Including Atomic Orbitals and Approximate Two-Electron Integrals
+     J. Chem. Theory Comput. 2018 14(2), 619-637
+     doi.org/10.1021/acs.jctc.7b01006
+  6. Helmich-Paris, B.; de Souza, B.; Neese, F.; Izsák, R.
+     An improved chain of spheres for exchange algorithm
+     J. Chem. Phys. 2021 155(10), 104109
+     doi.org/10.1063/5.0058766
+  7. Neese, F.
+     The SHARK Integral Generation and Digestion System
+     J. Comp. Chem. 2022 44(3), 381
+     doi.org/10.1002/jcc.26942
+
+List of suggested additional citations. These are papers that are important in the 'surrounding' of 
+of this run, or papers that preceded the highly important papers. If you like your results we are grateful for a citation.
+
+  1. Izsak, R.; Neese, F.
+     An overlap fitted chain of spheres exchange method
+     J. Chem. Phys. 2011 135 , 144105
+     doi.org/10.1063/1.3646921
+  2. Izsak, R.; Hansen, A.; Neese, F.
+     The resolution of identity and chain of spheres approximations for the LPNO-CCSD singles Fock term
+     Mol. Phys. 2012 110 , 2413-2417
+     doi.org/10.1080/00268976.2012.687466
+  3. Neese, F.
+     The ORCA program system
+     WIRES Comput. Molec. Sci. 2012 2(1), 73-78
+     doi.org/10.1002/wcms.81
+  4. Izsak, R.; Neese, F.; Klopper, W.
+     Robust fitting techniques in the chain of spheres approximation to the Fock exchange: The role of the complementary space
+     J. Chem. Phys. 2013 139 , 
+     doi.org/10.1063/1.4819264
+  5. Neese, F.
+     Software update: the ORCA program system, version 4.0
+     WIRES Comput. Molec. Sci. 2018 8(1), 1-6
+     doi.org/10.1002/wcms.1327
+  6. Neese, F.; Wennmohs, F.; Becker, U.; Riplinger, C.
+     The ORCA quantum chemistry program package
+     J. Chem. Phys. 2020 152(22), 224108
+     doi.org/10.1063/5.0004608
+  7. Neese, F.
+     Software update: The ORCA program system—Version 5.0
+     WIRES Comput. Molec. Sci. 2022 12(1), e1606
+     doi.org/10.1002/wcms.1606
+
+List of optional additional citations
+
+  1. Neese, F.
+     Approximate second-order SCF convergence for spin unrestricted wavefunctions
+     Chem. Phys. Lett. 2000 325(1-3), 93-98
+     doi.org/10.1016/s0009-2614(00)00662-x
+
+Timings for individual modules:
+
+Sum of individual times          ...        9.993 sec (=   0.167 min)
+Startup calculation              ...        0.293 sec (=   0.005 min)   2.9 %
+SCF iterations                   ...        3.906 sec (=   0.065 min)  39.1 %
+Property integrals               ...        1.616 sec (=   0.027 min)  16.2 %
+SCF Response                     ...        4.004 sec (=   0.067 min)  40.1 %
+Property calculations            ...        0.174 sec (=   0.003 min)   1.7 %
+                             ****ORCA TERMINATED NORMALLY****
+TOTAL RUN TIME: 0 days 0 hours 0 minutes 10 seconds 115 msec

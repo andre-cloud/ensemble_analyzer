@@ -1,0 +1,10 @@
+# EnAn: SOC CORRECTED UV/ECD tables, E(SOC CIS) | FROGChem: triplets, SOCME block
+! B3LYP def2-TZVP TightSCF
+%maxcore 2000
+%tddft nroots 6 triplets true dosoc true tda true iroot 0 end
+* xyz 0 1
+ C      0.000000     0.000000     0.000000
+ S      0.000000     0.000000     1.611000
+ H      0.000000     0.925000    -0.590000
+ H      0.000000    -0.925000    -0.590000
+*
