@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 Versions follow the git release tags.
 
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-09
 
 ### Added
 - **NMR for ORCA, Gaussian and NWChem** (`nmr` protocol key, see `docs/source/user_guide/nmr.md`):
@@ -13,6 +13,10 @@ Versions follow the git release tags.
   - Boltzmann averages of σ and J, equivalent nuclei from symmetry and topology (ported from FROGChem), tables in `nmr_p<N>.out` / `.json`;
   - one spectrum per nucleus with the exact spin Hamiltonian, heteronuclear couplings weighted by natural abundance, decoupling, couplings taken from an earlier step, experimental overlay with shift fit; `NMR_<isotope>_comparison.png`;
   - J reported for the requested isotopes whatever the engine used; Protocol Wizard section and "NMR" template; `enan_check` reports RDKit.
+- `--version` (`-v`) prints the installed version; `--cite` prints the BibTeX entry and DOI of the article.
+
+### Fixed
+- UMA/FAIRChem: predictors are no longer compiled; with unmerged MoLE experts compilation failed on the first forward pass.
 
 
 ## [1.3.0] - 2026-11-25
