@@ -1,0 +1,16 @@
+# EnAn: E, geom, opt_done, B, m, freq, IR, VCD, normal modes | FROGChem: opt_section, SCF/disp decomposition, hessian
+! B3LYP D3BJ def2-SVP TightSCF Opt Freq CPCM(chloroform)
+%maxcore 2000
+%freq vcd true end
+* xyz 0 1
+ C     -1.237982     0.031709    -0.056178
+ C      0.162825    -0.281079    -0.443306
+ C      1.322610     0.117406     0.428465
+ O      0.965494     0.865204    -0.744689
+ H     -1.852296     0.178523    -0.949837
+ H     -1.303600     0.937917     0.554929
+ H     -1.663035    -0.797440     0.517581
+ H      0.253102    -1.149444    -1.081214
+ H      2.227166    -0.475836     0.383702
+ H      1.125717     0.573040     1.390548
+*

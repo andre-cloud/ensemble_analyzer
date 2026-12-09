@@ -1,0 +1,19 @@
+# EnAn _nmr/parsing (same molecule/atom order as test/parsers/data/nmr/orca_A.out) | FROGChem: nmr.py
+# %eprnmr block written as enan's orca_block() does
+! B3LYP pcSseg-1 AutoAux TightSCF NMR
+%maxcore 2000
+* xyz 0 1
+ C     -1.264500    -0.230000     0.000000
+ C      0.000000     0.567000     0.000000
+ F      1.136000    -0.260000     0.000000
+ H     -2.145000     0.415000     0.000000
+ H     -1.295000    -0.870000     0.885000
+ H     -1.295000    -0.870000    -0.885000
+ H      0.050000     1.205000     0.892000
+ H      0.050000     1.205000    -0.892000
+*
+%eprnmr
+  Nuclei = all H {shift, ssall, ist = 1}
+  Nuclei = all C {shift, ssall, ist = 13}
+  Nuclei = all F {shift, ssall, ist = 19}
+end

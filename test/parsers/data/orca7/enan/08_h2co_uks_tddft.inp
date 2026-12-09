@@ -1,0 +1,10 @@
+# EnAn ΔSCF: parse_excited_states (STATE n: ... eV and "Na -> Ma" transitions, unrestricted)
+! UKS B3LYP def2-SVP TightSCF
+%maxcore 2000
+%tddft nroots 6 tda true iroot 0 end
+* xyz 0 1
+ C      0.000000     0.000000     0.000000
+ O      0.000000     0.000000     1.205000
+ H      0.000000     0.943000    -0.587000
+ H      0.000000    -0.943000    -0.587000
+*

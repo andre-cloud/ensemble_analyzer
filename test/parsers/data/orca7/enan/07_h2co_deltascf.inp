@@ -1,0 +1,10 @@
+# EnAn ΔSCF: parse_s2, parse_n_electrons, deltascf_status (alphaconf = orca_conf(0,0): HOMO->LUMO)
+! UKS B3LYP def2-SVP TightSCF DeltaSCF
+%maxcore 2000
+%scf alphaconf 0,1 end
+* xyz 0 1
+ C      0.000000     0.000000     0.000000
+ O      0.000000     0.000000     1.205000
+ H      0.000000     0.943000    -0.587000
+ H      0.000000    -0.943000    -0.587000
+*

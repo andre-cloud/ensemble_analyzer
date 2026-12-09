@@ -1,0 +1,10 @@
+# EnAn: deltascf_status must report "SCF not converged" (no normal termination line)
+! UKS B3LYP def2-SVP
+%maxcore 2000
+%scf maxiter 3 end
+* xyz 0 2
+ C      0.000000     0.000000     0.000000
+ H      1.079000     0.000000     0.000000
+ H     -0.539500     0.934441     0.000000
+ H     -0.539500    -0.934441     0.000000
+*

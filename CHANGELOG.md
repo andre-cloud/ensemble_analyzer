@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 Versions follow the git release tags.
 
 
+## [2.0.0] - Unreleased
+
+### Added
+- **ORCA 7 support**: ORCA 7 outputs are read with the ORCA 6 layout (energies, geometries, frequencies, IR/VCD, normal modes, TD-DFT UV/ECD with and without SOC, NMR, ΔSCF), checked on ORCA 7.0.0 runs of the inputs in `test/parsers/data/orca7` against ORCA 6.0.0 (same values within numerical noise).
+
+
 ## [1.4.0] - 2026-12-09
 
 ### Added
