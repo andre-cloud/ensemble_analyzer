@@ -17,6 +17,10 @@ detection of a collapse to the ground state and the spin purification.
 
 `opt` and `freq` work as in any other step (excited-state optimisation and frequencies).
 
+With `"calculator": "gxtb"` the step runs Δg-xTB (MOM with `xtb_ST-gxtb`, window of
+excitations, S1 and T1 together, no TD-DFT reference): see
+[g-xTB excited states](gxtb.md).
+
 ## Options
 
 | Key | Default | Meaning |

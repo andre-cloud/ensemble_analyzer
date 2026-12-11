@@ -8,7 +8,7 @@ Before installing the package, ensure your system meets the following requiremen
 
 * **Operating System**: Linux (recommended), macOS, or Windows.
 * **Python**: 3.12, 3.13 or 3.14 (tested). The ML backends need PyTorch wheels for your Python version.
-* **QM Engine**: A valid installation of ORCA (recommended), Gaussian and/or NWChem.
+* **QM Engine**: A valid installation of ORCA 5, 6 or 7 (recommended; ORCA 7 is used exactly like ORCA 6), Gaussian and/or NWChem.
 
 ---
 

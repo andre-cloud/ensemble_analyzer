@@ -117,6 +117,40 @@ def check_nwchem() -> None:
     else:
         log_warn("NWChem executable NOT found. (Optional if using ORCA)")
 
+def check_gxtb() -> None:
+    """
+    Check for g-xTB (optional: calculator 'gxtb', qe steps, Δg-xTB).
+    Binary from GXTBCOMMAND, else xtb_ST-gxtb / xtb on PATH; parameters from gxtbPARAM.
+    """
+
+    print(f"\n{'-'*20} 4b. Checking g-xTB Configuration {'-'*20}")
+
+    try:
+        from enan_calculators._gxtb import gxtb_command
+        cmd = gxtb_command()
+    except FileNotFoundError:
+        log_warn("g-xTB binary NOT found (set GXTBCOMMAND or put xtb_ST-gxtb on PATH). "
+                 "(Optional: needed only for calculator 'gxtb')")
+        return
+    log_pass(f"g-xTB command: {' '.join(cmd)}")
+    exe = shutil.which(cmd[0]) or cmd[0]
+    try:
+        with open(exe, "rb") as fh:
+            head = fh.read(4096)
+    except OSError:
+        head = b""
+    if head.startswith(b"#!") and b"docker" in head:
+        log_warn("g-xTB runs through a Docker wrapper: fine for local tests, not for production "
+                 "(use the native Linux binary on the cluster)")
+    param = os.environ.get("gxtbPARAM")
+    if param and os.path.isfile(param):
+        log_pass(f"g-xTB parameter file: {param}")
+    elif param:
+        log_warn(f"gxtbPARAM={param} does not exist")
+    else:
+        log_warn("gxtbPARAM not set: needed by xtb_ST-gxtb (excited states, AX/FX variants)")
+
+
 def _optional(module: str, found: str, missing: str) -> bool:
     """PASS ``found`` if ``module`` is importable, else WARN ``missing``."""
     ok = importlib.util.find_spec(module) is not None
@@ -222,6 +256,7 @@ def main() -> None:
     orca_ok = check_orca()
     check_gaussian()
     check_nwchem()
+    check_gxtb()
     check_tblite()
     check_prism()
     check_rdkit()

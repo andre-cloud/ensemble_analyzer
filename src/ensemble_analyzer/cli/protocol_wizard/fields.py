@@ -29,13 +29,14 @@ DEFAULTS: dict[str, Any] = {
     "maxiter": 100000000,
 }
 
-ML_CALCULATORS = {"tblite", "aimnet", "mace", "uma", "fairchem", "skala"}
+ML_CALCULATORS = {"tblite", "aimnet", "mace", "uma", "fairchem", "skala", "gxtb"}
 
 CALCULATOR_CHOICES: list[tuple[str, str]] = [
     ("ORCA", "orca"),
     ("Gaussian", "gaussian"),
     ("NWChem", "nwchem"),
     ("tblite (GFN-xTB)", "tblite"),
+    ("g-xTB (xtb binary from GXTBCOMMAND)", "gxtb"),
     ("ANI/aimnet", "aimnet"),
     ("MACE (OFF / OMOL / MP)", "mace"),
     ("UMA (fairchem-core)", "uma"),

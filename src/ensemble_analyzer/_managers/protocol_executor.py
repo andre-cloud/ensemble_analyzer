@@ -19,7 +19,7 @@ from ensemble_analyzer._managers.checkpoint_manager import CheckpointManager
 from ensemble_analyzer._managers.calculation_executor import CalculationExecutor
 from ensemble_analyzer._managers.pruning_manager import PruningManager
 
-from ensemble_analyzer.calculators.base import ML_CALCULATORS
+from ensemble_analyzer.calculators.base import ML_CALCULATORS, SUBPROCESS_ML_CALCULATORS
 from ensemble_analyzer.constants import boltzmann_distribution, MIN_RETENTION_RATE, EH_TO_KCAL
 
 
@@ -170,6 +170,15 @@ class ProtocolExecutor:
                     process_nmr_step(conformers, protocol, nmr_refs, self.logger)
                 except Exception as e:
                     self.logger.error(f"NMR analysis of protocol {protocol.number} failed: {e}")
+
+            if isinstance(getattr(protocol, "qe", None), dict) or (
+                getattr(protocol, "deltascf", None) and protocol.calculator.lower() == "gxtb"
+            ):
+                from ensemble_analyzer._managers.qe_report import process_qe_step
+                try:
+                    process_qe_step(conformers, protocol, self.logger, self.config.temperature)
+                except Exception as e:
+                    self.logger.error(f"QE report of protocol {protocol.number} failed: {e}")
         
         # Protocol end
         self.logger.protocol_end(
@@ -210,8 +219,9 @@ class ProtocolExecutor:
             return
 
         cpu_per_job = protocol.cpu_per_job
-        is_ml = protocol.calculator.lower() in ML_CALCULATORS
-        if cpu_per_job and cpu_per_job < self.config.cpu and not is_ml:
+        calculator = protocol.calculator.lower()
+        in_process = calculator in ML_CALCULATORS and calculator not in SUBPROCESS_ML_CALCULATORS
+        if cpu_per_job and cpu_per_job < self.config.cpu and not in_process:
             self._run_parallel(conformers, pending, protocol, cpu_per_job)
             return
 

@@ -95,7 +95,12 @@ class CalculationExecutor:
         for var in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS'):
             os.environ[var] = str(cpu)
 
-        if not is_ml and getattr(protocol, "deltascf", None):
+        if isinstance(getattr(protocol, "qe", None), dict):
+            # QE-g-xTB: N+1 / N-1 doublets, excited states from orbital energies
+            from ensemble_analyzer._managers.qe_runner import QERunner
+            return QERunner(self).run(conf, protocol, cpu)
+
+        if getattr(protocol, "deltascf", None) and (not is_ml or protocol.calculator.lower() == "gxtb"):
             # ΔSCF: reference, convergence ladder, checks and spin purification
             from ensemble_analyzer._managers.deltascf_runner import DeltaSCFRunner
             return DeltaSCFRunner(self).run(conf, protocol, cpu)

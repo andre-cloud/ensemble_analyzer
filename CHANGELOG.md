@@ -4,10 +4,16 @@ All notable changes to this project will be documented in this file.
 Versions follow the git release tags.
 
 
-## [2.0.0] - Unreleased
+## [1.5.0] - Unreleased
 
 ### Added
-- **ORCA 7 support**: ORCA 7 outputs are read with the ORCA 6 layout (energies, geometries, frequencies, IR/VCD, normal modes, TD-DFT UV/ECD with and without SOC, NMR, ΔSCF), checked on ORCA 7.0.0 runs of the inputs in `test/parsers/data/orca7` against ORCA 6.0.0 (same values within numerical noise).
+- **g-xTB through the xtb binary** (`"calculator": "gxtb"`, see `docs/source/user_guide/gxtb.md`): ASE calculator that runs the binary given by `GXTBCOMMAND` (parameters from `gxtbPARAM`), so a new g-xTB release only needs the variables updated; single points, optimisations and numerical frequencies, `cpu_per_job` parallelism; AX / FX tuned-exchange variants selected by the `functional` (`"AX120-g-xTB"`, `"FX250-g-xTB"`).
+- **g-xTB excited states for TADF / INVEST emitters** (Bädorf et al., ChemRxiv 2026, doi:10.26434/chemrxiv.15013339):
+  - `qe` protocol key (QE-g-xTB): S1, T1 and ΔE_ST from the N+1 / N−1 doublets, reference chosen by the "mixed" rule, per-conformer table, Boltzmann averages, P / NZ / N classes, `qe_summary_protocol_<n>.json`;
+  - Δg-xTB: `deltascf` with `"calculator": "gxtb"` (MOM from the restricted S0 orbitals), `"window:NxM"` excitations (default 2x2, as in the paper), lowest S1 and T1 with collapse checks, broken-symmetry singlet by default (`spin_purify` for the Yamaguchi singlet), `opt`/`freq` on S1;
+  - per-step properties stored in the checkpoint (`conformer.properties`);
+  - `enan_check` g-xTB section (warns when the binary runs through a Docker wrapper), `--cite` prints the preprint, Protocol Wizard `gxtb` calculator, QE section and "TADF/INVEST screening" template.
+- **ORCA 7 support**: ORCA 7.0.0 is used exactly like ORCA 6.* (same `ORCAVERSION` handling, same inputs: `%pal`/`nprocs_group`, VCD, ΔSCF convergence ladder); its outputs are read with the ORCA 6 layout (energies, geometries, frequencies, IR/VCD, normal modes, TD-DFT UV/ECD with and without SOC, NMR, ΔSCF), checked on ORCA 7.0.0 runs of the inputs in `test/parsers/data/orca7` against ORCA 6.0.0 (same values within numerical noise).
 
 
 ## [1.4.0] - 2026-12-09

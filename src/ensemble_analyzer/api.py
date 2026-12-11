@@ -242,11 +242,13 @@ def run(
 
 
 def _check_protocols(protocols, log) -> None:
-    """Cross-step checks also run by the CLI (optional dependencies, ΔSCF and NMR links)."""
+    """Cross-step checks also run by the CLI (optional dependencies, ΔSCF, NMR and QE links)."""
     from ensemble_analyzer._managers.prism_backend import check_prism_available
     from ensemble_analyzer.protocol.deltascf import check_protocols as check_deltascf
     from ensemble_analyzer.protocol.nmr import check_protocols as check_nmr
+    from ensemble_analyzer.protocol.qe import check_protocols as check_qe
 
     check_prism_available(protocols)
     check_deltascf(protocols, log)
     check_nmr(protocols, log)
+    check_qe(protocols, log)

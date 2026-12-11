@@ -28,10 +28,23 @@ def print_version() -> None:
     sys.exit()
 
 
+_GXTB_ES_BIBTEX = """@article{badorf2026gxtbes,
+  author = {B{\\"a}dorf, Benedikt and Campos Gonzalez Angulo, Jorge A. and Hansen, Andreas and
+            Aspuru-Guzik, Al{\\'a}n and Grimme, Stefan and Froitzheim, Thomas},
+  title = {Bright emitters, light computations: Screening {TADF} and {INVEST} emitters by
+           excited-state extended general tight binding},
+  journal = {ChemRxiv},
+  year = {2026},
+  doi = {10.26434/chemrxiv.15013339}
+}"""
+
+
 def print_citation() -> None:
     """Print the BibTeX entry and DOI of the article and exit."""
     print(f"BibTeX:\n{_ARTICLE_BIBTEX}\n")
     print(f"DOI: {_ARTICLE_DOI}")
+    print("\nIf you use g-xTB excited states (qe steps, or deltascf with calculator gxtb), also cite:\n")
+    print(_GXTB_ES_BIBTEX)
     sys.exit()
 
 

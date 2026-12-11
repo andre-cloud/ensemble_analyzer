@@ -64,6 +64,8 @@ def _step_label(key: str, step: dict) -> str:
         parts.append(f"[{step['cpu_per_job']} CPU/job]")
     if step.get("deltascf"):
         parts.append("[ΔSCF]")
+    if step.get("qe") is not None:
+        parts.append("[QE]")
     if step.get("nmr"):
         parts.append("[NMR]")
     if str(step.get("read_orbitals") or "").strip():
@@ -363,7 +365,7 @@ class StepEditorScreen(ModalScreen[dict | None]):
 
                 # ── ΔSCF ──
                 dscf = self.step.get("deltascf") or {}
-                with Collapsible(title="ΔSCF (Excited State, ORCA/NWChem)", collapsed=not dscf):
+                with Collapsible(title="ΔSCF (Excited State, ORCA/NWChem/g-xTB)", collapsed=not dscf):
                     yield Label("Enable ΔSCF", classes="field")
                     yield _yn(dscf, "f_dscf")
                     yield Label(
@@ -372,7 +374,9 @@ class StepEditorScreen(ModalScreen[dict | None]):
                         "this level", classes="field")
                     yield Label("Excitation: auto (dominant transition of a TD-DFT root), inherit "
                                 "(same excitation as the previous ΔSCF step, GS SCF reference, no TD-DFT), "
-                                "HOMO->LUMO or HOMO-n->LUMO+m", classes="field")
+                                "HOMO->LUMO or HOMO-n->LUMO+m; g-xTB: auto = window:2x2 "
+                                "(lowest S1 and T1 over HOMO-1..HOMO -> LUMO..LUMO+1), or window:NxM",
+                                classes="field")
                     yield Input(value=_v(dscf.get("excitation", "auto")), placeholder="auto", id="f_dscf_exc")
                     yield Label("Root (auto), relative to the step multiplicity: mult 1 -> S1; "
                                 "mult 3 -> root 1 = T2 (T1 = plain mult-3 step); mult 2 -> D1", classes="field")
@@ -381,10 +385,14 @@ class StepEditorScreen(ModalScreen[dict | None]):
                     yield Select([("alpha", "alpha"), ("beta", "beta")],
                                  value=dscf.get("spin", "alpha"), id="f_dscf_spin")
                     yield Label("Spin purification: open-shell singlet +1 triplet SP (Yamaguchi); "
-                                "doublet with 3 open shells +3 SCF (recoupling); high-spin states: not needed",
+                                "doublet with 3 open shells +3 SCF (recoupling); high-spin states: not needed. "
+                                "Auto: on for ORCA/NWChem, off (broken-symmetry S1, as in the paper) for g-xTB",
                                 classes="field")
-                    yield Select([("Auto (recommended)", "yes"), ("Off", "no")],
-                                 value="yes" if dscf.get("spin_purify", True) else "no", id="f_dscf_purify")
+                    purify = dscf.get("spin_purify")
+                    yield Select([("Auto (recommended)", "yes"), ("On", "on"), ("Off", "no")],
+                                 value="no" if purify is False else (
+                                     "on" if purify and self.step.get("calculator") == "gxtb" else "yes"),
+                                 id="f_dscf_purify")
                     yield Label("Doublet kept after recoupling (mult 2)", classes="field")
                     yield Select([("lower", "lower"), ("upper", "upper")],
                                  value=dscf.get("doublet_branch", "lower"), id="f_dscf_branch")
@@ -396,6 +404,22 @@ class StepEditorScreen(ModalScreen[dict | None]):
                     yield Label("ORCA alphaconf / betaconf override (advanced, ORCA only)", classes="field")
                     yield Input(value=_v(dscf.get("alphaconf")), placeholder="e.g. 0,1", id="f_dscf_aconf")
                     yield Input(value=_v(dscf.get("betaconf")), placeholder="", id="f_dscf_bconf")
+
+                # ── QE-g-xTB ──
+                qe_set = self.step.get("qe")
+                with Collapsible(title="QE-g-xTB (S1/T1/ΔE_ST from N±1 doublets, g-xTB only)",
+                                 collapsed=qe_set is None):
+                    yield Label("Enable QE (single point, closed-shell molecule, mult 1)", classes="field")
+                    yield _yn(qe_set is not None, "f_qe")
+                    qe_set = qe_set or {}
+                    yield Label("Reference: mixed (N+1 unless N-1 gives a ΔE_ST lower by > switch), "
+                                "N+1 (anion) or N-1 (cation)", classes="field")
+                    yield Select([("mixed", "mixed"), ("N+1", "n+1"), ("N-1", "n-1")],
+                                 value=str(qe_set.get("reference", "mixed")).lower(), id="f_qe_ref")
+                    yield Label("Switch threshold of the mixed rule [eV]", classes="field")
+                    yield Input(value=_v(qe_set.get("switch_ev", 0.2)), placeholder="0.2", id="f_qe_switch")
+                    yield Label("Populations from step (empty: closest earlier step)", classes="field")
+                    yield Input(value=_v(qe_set.get("population_from")), placeholder="", id="f_qe_pop")
 
                 # ── NMR ──
                 nmr = self.step.get("nmr") or {}
@@ -630,7 +654,7 @@ class StepEditorScreen(ModalScreen[dict | None]):
             dscf: dict = {
                 "excitation": self._in("f_dscf_exc") or "auto",
                 "spin": self.query_one("#f_dscf_spin", Select).value,
-                "spin_purify": self._bool("f_dscf_purify"),
+                "spin_purify": self.query_one("#f_dscf_purify", Select).value != "no",
                 "doublet_branch": self.query_one("#f_dscf_branch", Select).value,
                 "cation_guess": self._bool("f_dscf_cation"),
             }
@@ -640,9 +664,22 @@ class StepEditorScreen(ModalScreen[dict | None]):
                 raw = self.query_one(wid, Input).value.strip()
                 if raw:
                     dscf[key] = raw
+            if s.get("calculator") == "gxtb" and self.query_one("#f_dscf_purify", Select).value == "yes":
+                dscf.pop("spin_purify")          # g-xTB default: broken-symmetry singlet
             s["deltascf"] = dscf
         if ref:
             s["read_orbitals"] = ref
+
+        # QE-g-xTB
+        if self._bool("f_qe"):
+            qe_set: dict = {"reference": self.query_one("#f_qe_ref", Select).value}
+            switch = self._num("f_qe_switch", float, "0.2", 0.2)
+            if switch != 0.2:
+                qe_set["switch_ev"] = switch
+            pop = self._num("f_qe_pop", int)
+            if pop is not None:
+                qe_set["population_from"] = pop
+            s["qe"] = qe_set
 
         # NMR
         if self._bool("f_nmr"):

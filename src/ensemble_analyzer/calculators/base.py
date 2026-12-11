@@ -36,7 +36,10 @@ def register_calculator(name: str) -> Callable:
     return decorator
 
 
-ML_CALCULATORS: set[str] = {"tblite", "aimnet", "uma", "fairchem", "mace", "skala"}
+ML_CALCULATORS: set[str] = {"tblite", "aimnet", "uma", "fairchem", "mace", "skala", "gxtb"}
+# ASE calculators that run an external program: several conformers can run at
+# the same time with cpu_per_job (in-process ML models cannot)
+SUBPROCESS_ML_CALCULATORS: set[str] = {"gxtb"}
 CALCULATORS: tuple[str, ...] = ("orca", "gaussian", "nwchem", *sorted(ML_CALCULATORS))
 
 
