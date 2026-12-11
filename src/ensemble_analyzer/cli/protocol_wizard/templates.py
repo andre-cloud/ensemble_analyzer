@@ -115,6 +115,13 @@ SYSTEM_TEMPLATES: dict[str, list[dict[str, Any]]] = {
             "comment": "NMR shifts + couplings",
         },
     ],
+    "TADF/INVEST screening (g-xTB: opt → QE → Δg-xTB)": [
+        {"calculator": "gxtb", "functional": "g-xTB", "opt": True, "comment": "g-xTB ground-state optimisation"},
+        {"calculator": "gxtb", "functional": "g-xTB", "qe": {"reference": "mixed"},
+         "comment": "QE-g-xTB: S1, T1, ΔE_ST (P / NZ / N classes)"},
+        {"calculator": "gxtb", "functional": "g-xTB", "deltascf": {"excitation": "window:2x2"},
+         "comment": "Δg-xTB (MOM), 2x2 window, broken-symmetry S1"},
+    ],
 }
 
 

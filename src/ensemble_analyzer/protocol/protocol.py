@@ -78,6 +78,9 @@ class Protocol:
     # NMR shieldings / couplings (ORCA / Gaussian / NWChem), see protocol/nmr.py
     nmr                         : Optional[Dict]                = None
 
+    # QE-g-xTB excited states (S1, T1, ΔE_ST; calculator "gxtb"), see protocol/qe.py
+    qe                          : Optional[Dict]                = None
+
     # Pruning & Clustering
     no_prune                    : Optional[bool]                = False
     cluster                     : Optional[Union[bool,int]]     = False
@@ -186,6 +189,8 @@ class Protocol:
             str: e.g., "OPT", "FREQ", "SP".
         """
 
+        if self.qe:
+            return f"QE-{self.functional or 'g-xTB'}"
         return LEVEL_DEFINITION[self.number_level].upper()
 
     @property
@@ -362,6 +367,16 @@ class Protocol:
             self.nmr, self.number, self.calculator, self.add_input, self.nroots,
             opt=self.opt, freq=self.freq, deltascf=self.deltascf,
         )
+
+        # QE-g-xTB excited states: validated, defaults filled in (plain dict, serialisable)
+        from ensemble_analyzer.protocol.qe import normalize_settings as normalize_qe
+        self.qe = normalize_qe(
+            self.qe, self.number, self.calculator, mult=self.mult, opt=self.opt, freq=self.freq,
+            ts=self.ts, solvent=self.solvent, deltascf=self.deltascf, nmr=self.nmr, nroots=self.nroots,
+        )
+        if (self.calculator or "").lower() == "gxtb" and self.solvent:
+            raise ValueError(f"Protocol {self.number}: g-xTB through the xtb binary has no implicit "
+                             "solvation (xtb_ST-gxtb ignores --cpcm): remove 'solvent'")
 
         # Load eventual more Thresholds
         self.get_thrs(self.load_threshold())

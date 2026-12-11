@@ -49,7 +49,7 @@ These parameters define the level of theory and the type of calculation to be pe
 ## Advanced Calculation Control
 
 * **`calculator`** (str)
-    Selects the external QM engine driver or ML potential. Options: `"orca"` (default), `"gaussian"`, `"nwchem"`, `"tblite"`, `"aimnet"`, `"uma"`, `"fairchem"`, `"mace"`.
+    Selects the external QM engine driver or ML potential. Options: `"orca"` (default), `"gaussian"`, `"nwchem"`, `"tblite"`, `"gxtb"` (g-xTB binary, see [g-xTB](gxtb.md)), `"aimnet"`, `"uma"`, `"fairchem"`, `"mace"`.
 
 * **`task`** (str)
     Selects the level of theory inside a multi-task ML model. Leave it out to use the model default. Its meaning depends on the `calculator`:
@@ -146,6 +146,9 @@ This example shows a typical workflow: a ground-state optimization and frequency
 
 ## NMR (ORCA, Gaussian, NWChem)
 
+* **`qe`** (dict)
+    QE-g-xTB excited states (`"calculator": "gxtb"`, `mult` 1, single point): S1, T1 and ΔE_ST from the N+1 / N−1 doublets, per-conformer and Boltzmann-averaged, with the classes P / NZ / N. Example: `"qe": {"reference": "mixed"}`. See [g-xTB excited states](gxtb.md).
+
 * **`nmr`** (dict)
     Shieldings and/or spin-spin couplings on a single-point step, averaged over the ensemble; shifts against reference molecules that EnAn optimises and computes at the same level; one spectrum per nucleus. Example: `"nmr": {"shielding": true, "coupling": true, "nuclei": ["1H", "13C"], "references": [{"name": "TMS", "nuclei": ["1H", "13C"]}]}`. See [NMR](nmr.md) for all options.
 
@@ -190,7 +193,7 @@ This step optimizes a transition state using Sella (if using an ML calculator) o
 ## Parallel Execution
 
 * **`cpu_per_job`** (int)
-    Number of CPUs for each QM job. If it is lower than `--cpu`, several conformers are calculated at the same time: with `--cpu 32` and `"cpu_per_job": 8`, four 8-core jobs run together. If not set, conformers are calculated one at a time using all `--cpu` cores. ML calculators always run one at a time.
+    Number of CPUs for each QM job. If it is lower than `--cpu`, several conformers are calculated at the same time: with `--cpu 32` and `"cpu_per_job": 8`, four 8-core jobs run together. If not set, conformers are calculated one at a time using all `--cpu` cores. ML calculators always run one at a time, except `gxtb` (external binary).
 
 ## Refinement & Pruning Settings
 

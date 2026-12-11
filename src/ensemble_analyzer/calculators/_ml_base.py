@@ -54,6 +54,7 @@ class BaseMlCalc(BaseCalc):
             kwargs["task"] = self.protocol.task
         if self.uses_basis:
             kwargs["basis"] = self.protocol.basis
+        kwargs.update(self._calculator_kwargs())
         return get_ase_calculator(
             self.label,
             charge=self.protocol.charge,
@@ -62,6 +63,10 @@ class BaseMlCalc(BaseCalc):
             solvent=self.protocol.solvent.solvent if self.protocol.solvent else None,
             **kwargs,
         )
+
+    def _calculator_kwargs(self) -> dict:
+        """Extra keyword arguments for ``get_ase_calculator`` (engine specific)."""
+        return {}
 
     def _apply_ase_constraints(self, atoms):
         if not self.constraints:

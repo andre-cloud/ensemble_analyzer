@@ -46,6 +46,13 @@ def get_ase_calculator(engine, charge, mult, method, solvent=None, task=None, **
             label=kwargs.get("label"),
             command=kwargs.get("command"),
         )
+    elif engine == "gxtb":
+        from enan_calculators._gxtb import create_gxtb_calc
+        return create_gxtb_calc(
+            charge, mult, method, solvent=solvent, cpu=kwargs.pop("cpu", 1),
+            directory=kwargs.pop("directory", None),
+            **{k: v for k, v in kwargs.items() if k not in ("task", "basis")},
+        )
     elif engine == "skala":
         from enan_calculators._skala import create_skala_calc
         return create_skala_calc(

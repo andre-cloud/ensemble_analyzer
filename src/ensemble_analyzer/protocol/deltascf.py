@@ -29,7 +29,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 EH_TO_EV = 27.211386245981
 
-SUPPORTED_CALCULATORS = ("orca", "nwchem")
+SUPPORTED_CALCULATORS = ("orca", "nwchem", "gxtb")
 
 DEFAULTS: Dict = {
     "excitation": "auto",      # "auto" | "inherit" | "HOMO->LUMO" | "HOMO-n->LUMO+m"
@@ -51,6 +51,7 @@ DEFAULTS: Dict = {
 _INTERNAL_KEYS = ("reference_step", "inherit_step")
 
 _EXCITATION_RE = re.compile(r"^HOMO(?:-(\d+))?->LUMO(?:\+(\d+))?$", re.IGNORECASE)
+_WINDOW_RE = re.compile(r"^window:(\d+)x(\d+)$", re.IGNORECASE)
 _FORBIDDEN_IN_ADD_INPUT = ("deltascf", "alphaconf", "betaconf", "max_ovl", "imom", "swap")
 
 
@@ -82,6 +83,22 @@ def parse_excitation(text: str) -> Tuple[int, int]:
             f"excitation {text!r} not understood: use 'auto', 'HOMO->LUMO' or 'HOMO-n->LUMO+m'"
         )
     return int(match.group(1) or 0), int(match.group(2) or 0)
+
+
+def parse_window(text: str) -> Optional[Tuple[int, int]]:
+    """``"window:2x2"`` -> (2, 2): HOMO-n -> LUMO+m with n < 2, m < 2; None if not a window."""
+    match = _WINDOW_RE.match(re.sub(r"\s+", "", str(text)))
+    if not match:
+        return None
+    n_occ, n_virt = int(match.group(1)), int(match.group(2))
+    if n_occ < 1 or n_virt < 1:
+        raise ValueError(f"excitation window {text!r}: both sizes must be >= 1")
+    return n_occ, n_virt
+
+
+def window_excitations(n_occ: int, n_virt: int) -> List[Tuple[int, int]]:
+    """(n, m) pairs of an n_occ x n_virt window, HOMO->LUMO first."""
+    return sorted(((n, m) for n in range(n_occ) for m in range(n_virt)), key=lambda nm: (nm[0] + nm[1], nm))
 
 
 def orca_conf(n: int, m: int) -> str:
@@ -326,8 +343,16 @@ def normalize_settings(raw, number: int, calculator: str, add_input: str = "",
         raise ValueError(f"Protocol {number}: remove {clash} from add_input, deltascf writes them itself")
 
     exc = str(settings["excitation"]).strip()
+    if calc == "gxtb":
+        _gxtb_settings(settings, raw, number)
+        exc = settings["excitation"]
     if exc.lower() in ("auto", "inherit"):
         settings["excitation"] = exc.lower()
+    elif parse_window(exc):
+        if calc != "gxtb":
+            raise ValueError(f"Protocol {number}: deltascf excitation windows are available for gxtb only")
+        n_occ, n_virt = parse_window(exc)
+        settings["excitation"] = f"window:{n_occ}x{n_virt}"
     else:
         parse_excitation(exc)
         settings["excitation"] = re.sub(r"\s+", "", exc).upper()
@@ -366,6 +391,20 @@ def normalize_settings(raw, number: int, calculator: str, add_input: str = "",
         if 0 < major < 6:
             raise ValueError(f"Protocol {number}: deltascf needs ORCA >= 6.0 (ORCAVERSION={os.getenv('ORCAVERSION')})")
     return settings
+
+
+def _gxtb_settings(settings: Dict, raw: Dict, number: int) -> None:
+    """g-xTB (xtb_ST-gxtb, MOM from the restricted S0 orbitals): S1 and T1 of a closed-shell molecule.
+
+    "auto" means the 2x2 window of Bädorf et al.; the broken-symmetry singlet is kept
+    unless spin_purify is set explicitly (their ΔE_ST uses it).
+    """
+    if str(settings["excitation"]).strip().lower() == "auto":
+        settings["excitation"] = "window:2x2"
+    if "spin_purify" not in raw:
+        settings["spin_purify"] = False
+    if settings.get("alphaconf") or settings.get("betaconf"):
+        raise ValueError(f"Protocol {number}: deltascf alphaconf/betaconf are ORCA-only")
 
 
 def _inherit_source(p, settings, by_number) -> int:
@@ -418,6 +457,16 @@ def check_protocols(protocols: Sequence, log=None) -> None:
             if settings.get("excitation") == "inherit" else None
         ref = str(getattr(p, "read_orbitals", "") or "").strip()
         settings["reference_step"] = None
+        if (p.calculator or "").lower() == "gxtb":
+            if int(p.mult) != 1:
+                raise ValueError(
+                    f"Protocol {p.number}: deltascf with gxtb gives S1 and T1 of a closed-shell molecule "
+                    "from its S0 orbitals: use mult 1 (T1 is computed as well)"
+                )
+            if ref:
+                raise ValueError(f"Protocol {p.number}: deltascf with gxtb computes its own S0 reference: "
+                                 "remove read_orbitals")
+            continue
         if not ref:
             continue
         q = by_number.get(int(ref)) if ref.isdigit() else None

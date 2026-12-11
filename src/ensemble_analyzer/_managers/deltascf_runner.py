@@ -260,6 +260,9 @@ class DeltaSCFRunner:
     # -- entry point -------------------------------------------------------
 
     def run(self, conf, protocol, cpu: int) -> bool:
+        if protocol.calculator.lower() == "gxtb":
+            from ensemble_analyzer._managers.gxtb_deltascf import GxtbDeltaSCF
+            return GxtbDeltaSCF(self.executor).run(conf, protocol, cpu)
         start = time.perf_counter()
         settings = protocol.deltascf
         engine = ENGINES[protocol.calculator.lower()](protocol, conf, cpu)
