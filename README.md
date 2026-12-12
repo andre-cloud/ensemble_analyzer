@@ -67,6 +67,7 @@ Python 3.12–3.14. Check the installation with `enan_check`.
 | Calculator | Type | Extra | Model Weights |
 |------------|------|-------|---------------|
 | **TBLite** | Semi-empirical (GFN-xTB) | `[tblite]` | Built-in |
+| **g-xTB** (`gxtb`) | Semi-empirical, ground and excited states (QE-g-xTB, Δg-xTB) | — | External `xtb` binary: `GXTBCOMMAND`, `gxtbPARAM` |
 | **AIMNet** | ML potential | `[aimnet]` | `ENAN_MODELS_DIR/aimnet/` |
 | **UMA** | ML potential | `[uma]` | `ENAN_MODELS_DIR/uma/` |
 | **FairChem** | ML potential | `[fairchem]` | `ENAN_MODELS_DIR/fairchem/` |
@@ -75,6 +76,12 @@ Python 3.12–3.14. Check the installation with `enan_check`.
 
 `[ml]` installs every backend above except `mace-torch` itself: add it with `pip install --no-deps mace-torch`. `[all]` = `[ml]` + `[prism]`.
 
+
+For g-xTB, point EnAn to the xtb binary and its parameter file (excited states need `xtb_ST-gxtb` from the [SI of Bädorf et al.](https://github.com/grimme-lab/SI-OLEDgxtb), Linux; see the [g-xTB guide](docs/source/user_guide/gxtb.md)):
+```bash
+export GXTBCOMMAND="/path/to/xtb_ST-gxtb"      # default: xtb_ST-gxtb or xtb on PATH
+export gxtbPARAM="/path/to/gxtb-030926-release.toml"
+```
 
 Point to your model weights directory:
 ```bash

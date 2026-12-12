@@ -95,12 +95,20 @@ If you have a licensed version of Gaussian installed:
 1. Ensure the standard Gaussian environment variables are loaded (`g09.profile` or `g16.profile`)
 2. EnAn will detect the `g16`or `g09`executable automatically from the path. 
 
+### Option C: g-xTB (calculator `gxtb`, excited states for TADF / INVEST emitters)
+EnAn does not ship g-xTB: it runs the `xtb` binary given by `GXTBCOMMAND` (default: `xtb_ST-gxtb`, then `xtb`, on `PATH`) with the parameter file given by `gxtbPARAM`. Add to `~/.bashrc` or `~/.zshrc`:
+```bash
+export GXTBCOMMAND="/path/to/xtb_ST-gxtb"
+export gxtbPARAM="/path/to/gxtb-030926-release.toml"
+```
+`xtb_ST-gxtb` (Linux x86-64, from the [SI of Bädorf et al.](https://github.com/grimme-lab/SI-OLEDgxtb)) is needed for QE-g-xTB with the paper's parameters and for Δg-xTB; the public [g-xTB](https://github.com/grimme-lab/g-xtb) binary covers ground-state runs and QE. A new g-xTB release only needs these variables updated. Details in [g-xTB and its excited states](user_guide/gxtb.md).
+
 ## 3. Verification
 To verify that EnAn is correctly installed and linked to your QM software (ORCA/Gaussian), simply run the built-in diagnostic tool:
 ```bash
 enan_check
 ```
-This command will check Python dependencies, system paths, and the ORCAVERSION environment variable. The expected output looks as follows: 
+This command will check Python dependencies, system paths, the ORCAVERSION environment variable and, if set, the g-xTB binary and parameter file (`GXTBCOMMAND`, `gxtbPARAM`). The expected output looks as follows: 
 
 ```
 $ enan_check
