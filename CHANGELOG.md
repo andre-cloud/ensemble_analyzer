@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 Versions follow the git release tags.
 
 
-## [1.5.0] - Unreleased
+## [1.5.0] - 2026-12-12
 
 ### Added
 - **g-xTB through the xtb binary** (`"calculator": "gxtb"`, see `docs/source/user_guide/gxtb.md`): ASE calculator that runs the binary given by `GXTBCOMMAND` (parameters from `gxtbPARAM`), so a new g-xTB release only needs the variables updated; single points, optimisations and numerical frequencies, `cpu_per_job` parallelism; AX / FX tuned-exchange variants selected by the `functional` (`"AX120-g-xTB"`, `"FX250-g-xTB"`).
