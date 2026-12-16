@@ -53,12 +53,14 @@ def main() -> None:
     protocol_map = {p.number: p for p in protocol}
     for i in args.idx:
         prot_obj = protocol_map[i]
-        main_spectra(
+        log.info(f"Step {i}")
+        results = main_spectra(
             ensemble, prot_obj, log=log, invert=config_mgr.invert,
             shift=config_mgr.shift, fwhm=config_mgr.fwhm,
             interested_area=config_mgr.interested,
             norm_exp=config_mgr.norm_exp,
         )
+        log.spectra_lines(results)
         if isinstance(getattr(prot_obj, "nmr", None), dict):
             from ensemble_analyzer._managers.nmr_reference import cached_reference_sigmas
             from ensemble_analyzer._nmr.analysis import process_nmr_step

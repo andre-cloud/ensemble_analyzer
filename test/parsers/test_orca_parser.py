@@ -349,7 +349,7 @@ class TestOrcaParser:
             p = OrcaParser("dummy.out", mock_logger)
             assert p.correct_exiting is False
             assert p.normal_termination() is False
-            p.log.warning.assert_called()
+            p.log.debug.assert_called()   # the ✗ line of the conformer reports the crash
 
     def test_parse_geom(self, mock_logger):
         with patch("builtins.open", mock_open(read_data=ORCA6_OPT_CONVERGED)):

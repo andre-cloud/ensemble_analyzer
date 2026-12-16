@@ -149,6 +149,6 @@ class TestParserParameter:
     
         assert success is False # Handled "gracefully" in logic flow
         assert mock_args["conf"].active is False
-        mock_args["log"].warning.assert_called_with(
+        mock_args["log"].debug.assert_called_with(
             "Parser detected abnormal termination for Conf 1. Deactivating."
         )

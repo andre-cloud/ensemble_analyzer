@@ -1,8 +1,6 @@
 
 from typing import List
 import copy
-import time
-import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
@@ -52,6 +50,10 @@ class ProtocolExecutor:
         self.calculator = CalculationExecutor(config, logger)
         self.pruning_manager = PruningManager(logger, self.config.include_H)
         self.protocols: List[Protocol] = []   # whole workflow (NMR references need earlier steps)
+        self.step_summaries: List[dict] = []  # one row per executed step, for the end-of-run summary
+        self._failed: dict = {}               # conformer -> reason, for the running step
+        self.failed_all: List[tuple] = []     # (step, conformer, reason) over the whole run
+        self._step: int = -1
     
     def execute(
         self,
@@ -72,16 +74,20 @@ class ProtocolExecutor:
             protocol (Protocol): The protocol step definition.
         """
 
-        # Start protocol
+        from ensemble_analyzer._managers.step_report import StepReport, step_header, step_type
+
+        entered = [c.number for c in conformers if c.active]
+        self._step = protocol.number
+        header, subtitle = step_header(protocol, cpu=self.config.cpu)
         self.logger.protocol_start(
             number=protocol.number,
-            level=protocol.calculation_level,
+            level=step_type(protocol),
             functional=protocol.functional,
             basis=protocol.basis,
-            active_conformers=len([c for c in conformers if c.active])
+            active_conformers=len(entered),
+            header=header,
+            subtitle=subtitle,
         )
-        
-        protocol_start_time = time.perf_counter()
 
         # NMR reference molecules (optimisation + shielding, cached across steps)
         nmr_refs = {}
@@ -92,43 +98,33 @@ class ProtocolExecutor:
             )
 
         # Run calculations
+        self._failed = {}
         self._run_calculations(conformers, protocol)
-        
-        protocol_elapsed = time.perf_counter() - protocol_start_time
-        
-        self.logger.info(
-            f"\nTotal elapsed time for protocol {protocol.number}: "
-            f"{datetime.timedelta(seconds=protocol_elapsed)}"
-        )
 
         active_count = len([c for c in conformers if c.active])
         if active_count == 0:
             self.logger.warning(f"All conformers inactive — skipping pruning, spectra, and reports for protocol {protocol.number}")
             self.checkpoint_manager.save(conformers, self.logger)
+            elapsed = self.logger.protocol_end(protocol.number, 0, len(entered))
+            self.step_summaries.append({"step": protocol.number, "type": step_type(protocol),
+                                        "level": f"{protocol.functional}/{protocol.basis}" if protocol.basis else str(protocol.functional),
+                                        "n_in": len(entered), "n_out": 0, "time": elapsed,
+                                        "warnings": "all failed" if entered else "no conformers"})
             return
 
-        self.generate_report("Summary Before Pruning", conformers=conformers, protocol=protocol)
-        
         self.logger.pruning_start(protocol.number, active_count)
-        
+
         self._set_relative_energies(conformers=conformers, protocol=protocol)
 
         self.pruning_manager.prune_ensemble(conformers=conformers, protocol=protocol)
         self.pruning_manager.calculate_relative_energies(conformers=conformers, temperature=self.config.temperature, protocol=protocol)
         conformers = sorted(conformers)
-        
-        final_active = len([c for c in conformers if c.active])
-        
-        self.logger.pruning_summary(
-            protocol_number=protocol.number,
-            initial_count=active_count,
-            final_count=final_active,
-            deactivated_count=active_count - final_active
-        )
 
         # Post-pruning PCA
+        cluster_removed = []
         if protocol.clustering:
             self.logger.debug("Starting PCA" + f" {protocol.cluster=}")
+            before = {c.number for c in conformers if c.active}
             if execute_PCA(
                 confs=[c for c in conformers if c.active],
                 ncluster=int(protocol.cluster) if (isinstance(protocol.cluster, (int, float)) and protocol.cluster > 1) else None,
@@ -140,18 +136,34 @@ class ProtocolExecutor:
                 n_jobs=self.config.cpu,
             ):
                 conformers = get_ensemble(conformers, self.logger)
-        
-        self.generate_report("Summary After Pruning", conformers=conformers, protocol=protocol)
+                cluster_removed = sorted(before - {c.number for c in conformers if c.active})
+                if cluster_removed:
+                    # populations over the conformers kept by the clustering
+                    self.pruning_manager.calculate_relative_energies(
+                        conformers=conformers, temperature=self.config.temperature, protocol=protocol)
 
-        if final_active > 0:
-            self.generate_energy_report(conformers=conformers, protocol_number=protocol.number, T=self.config.temperature)
+        final_active = len([c for c in conformers if c.active])
+        details = self._pruning_details()
+        if cluster_removed:
+            details.append(f"clustering: {len(cluster_removed)} removed")
+        self.logger.pruning_summary(
+            protocol_number=protocol.number,
+            initial_count=active_count,
+            final_count=final_active,
+            deactivated_count=active_count - final_active,
+            details=details,
+        )
+        dup = self._duplicates_table()
+        if dup:
+            self.logger.table(None, dup, "keys")
 
         # Save snapshot
         save_snapshot(f"ensemble_after_{protocol.number}.xyz", conformers, self.logger)
 
-        # Generate spectra
+        # Spectra and NMR are computed here and reported with the step
+        spectra, nmr_result = [], None
         if final_active > 0:
-            main_spectra(
+            spectra = main_spectra(
                 conformers,
                 protocol,
                 self.logger,
@@ -162,38 +174,37 @@ class ProtocolExecutor:
                 definition=self.config.definition,
                 interested_area=self.config.interested,
                 norm_exp=self.config.norm_exp,
-            )
+            ) or []
 
             if isinstance(getattr(protocol, "nmr", None), dict):
                 from ensemble_analyzer._nmr.analysis import process_nmr_step
                 try:
-                    process_nmr_step(conformers, protocol, nmr_refs, self.logger)
+                    nmr_result = process_nmr_step(conformers, protocol, nmr_refs, self.logger)
                 except Exception as e:
                     self.logger.error(f"NMR analysis of protocol {protocol.number} failed: {e}")
 
-            from ensemble_analyzer.protocol.deltascf import is_spectrum
-            if is_spectrum(protocol):
-                from ensemble_analyzer._managers.autodscf_report import process_autodscf_step
-                try:
-                    process_autodscf_step(conformers, protocol, self.logger)
-                except Exception as e:
-                    self.logger.error(f"ΔSCF spectrum report of protocol {protocol.number} failed: {e}")
+        report = StepReport(
+            conformers=conformers,
+            protocol=protocol,
+            logger=self.logger,
+            temperature=self.config.temperature,
+            entered=entered,
+            failed=dict(self._failed),
+            pruning=self.pruning_manager,
+            cluster_removed=cluster_removed,
+            spectra=spectra if isinstance(spectra, list) else [],
+            nmr=nmr_result,
+        )
+        data_file = report.render() if final_active > 0 else None
 
-            if isinstance(getattr(protocol, "qe", None), dict) or (
-                getattr(protocol, "deltascf", None) and protocol.calculator.lower() == "gxtb"
-            ):
-                from ensemble_analyzer._managers.qe_report import process_qe_step
-                try:
-                    process_qe_step(conformers, protocol, self.logger, self.config.temperature)
-                except Exception as e:
-                    self.logger.error(f"QE report of protocol {protocol.number} failed: {e}")
-        
         # Protocol end
-        self.logger.protocol_end(
+        elapsed = self.logger.protocol_end(
             number=protocol.number,
             active_conformers=final_active,
-            deactivated=active_count - final_active
+            deactivated=len(entered) - final_active,
+            data_file=data_file,
         )
+        self.step_summaries.append(report.summary_row(elapsed))
 
         retention_rate = final_active / active_count if active_count > 0 else 1.0
 
@@ -204,7 +215,21 @@ class ProtocolExecutor:
             if protocol.block_on_retention_rate:
                 self.logger.critical(f'\t{self.logger.WARNING} threshold: {MIN_RETENTION_RATE*100:.0f}%.\n\t{self.logger.WARNING} Breaking!')
                 raise RuntimeError("Calculation ended for too much pruning")
-    
+
+    def _pruning_details(self) -> List[str]:
+        try:
+            lines = self.pruning_manager.summary_lines()
+        except Exception:
+            return []
+        return lines if isinstance(lines, list) else []
+
+    def _duplicates_table(self):
+        try:
+            table = self.pruning_manager.duplicates_table()
+        except Exception:
+            return None
+        return table if isinstance(table, dict) else None
+
     def _run_calculations(
         self,
         conformers: List[Conformer],
@@ -223,8 +248,13 @@ class ProtocolExecutor:
 
         pending = [c for c in conformers
                    if c.active and str(protocol.number) not in c.energies]
+        n_done = len([c for c in conformers if c.active]) - len(pending)
+        if n_done:
+            self.logger.info(f"{n_done} conformers already computed (restart)")
         if not pending:
             return
+
+        self.logger.begin_jobs(len(pending))
 
         cpu_per_job = protocol.cpu_per_job
         calculator = protocol.calculator.lower()
@@ -236,15 +266,20 @@ class ProtocolExecutor:
         for i, c in enumerate(pending, 1):
             success = self.calculator.execute(i, c, protocol, self.config.cpu)
             if not success:
-                # if not protocol.skip_opt_fail:
-                #     raise RuntimeError(
-                #         f"Critical failure for Conf {c.number} — "
-                #         "set skip_opt_fail: true in the protocol to bypass"
-                #     )
-                c.active = False
+                self._mark_failed(c)
             self.checkpoint_manager.save(conformers, self.logger)
 
         self.checkpoint_manager.save(conformers, self.logger, log=True)
+
+    def _mark_failed(self, conf: Conformer) -> None:
+        """Deactivate a conformer whose calculation failed and log its line."""
+        conf.active = False
+        reasons = getattr(self.calculator, "failure_reason", None)
+        reason = reasons.pop(conf.number, None) if isinstance(reasons, dict) else None
+        reason = reason if isinstance(reason, str) else "calculation failed"
+        self._failed[conf.number] = reason
+        self.failed_all.append((self._step, conf.number, reason))
+        self.logger.calculation_failed(conf.number, reason)
 
     def _run_parallel(
         self,
@@ -266,7 +301,7 @@ class ProtocolExecutor:
             cpu_per_job (int): CPUs given to each job.
         """
         workers = self.config.cpu // cpu_per_job
-        self.logger.info(
+        self.logger.debug(
             f"Running {len(pending)} jobs, {workers} at a time with {cpu_per_job} CPU each"
         )
 
@@ -287,7 +322,7 @@ class ProtocolExecutor:
                     raise
                 c.__dict__.update(done.__dict__)
                 if not success:
-                    c.active = False
+                    self._mark_failed(c)
                 self.checkpoint_manager.save(conformers, self.logger)
 
         self.checkpoint_manager.save(conformers, self.logger, log=True)
@@ -309,110 +344,3 @@ class ProtocolExecutor:
         for idx, conf in enumerate(active): 
             conf.energies.set(protocol_number=str(protocol.number), property='Erel', value=rel_energies[idx])
         return
-
-
-    def generate_energy_report(self, conformers: List[Conformer], protocol_number: int, T:float) -> None:
-        """
-        Log a tabular summary of the ensemble energetic status.
-
-        Args:
-            conformers (List[Conformer]): List of conformers to report.
-            protocol_number (Union[str, int]): Protocol ID for energy retrieval.
-            T (float): Temperature [K] for Boltzmann averaging.
-        """
-
-        CONFS = [i for i in conformers if i.active]
-        if not CONFS:
-            self.logger.warning(f"No active conformers for energy report (protocol {protocol_number})")
-            return
-
-        protocol_number_str = str(protocol_number)
-        E = np.array([i.energies[protocol_number_str].E for i in CONFS])
-        E_ZPVE = np.array(
-            [
-                i.energies[protocol_number_str].E + i.energies[protocol_number_str].zpve
-                for i in CONFS
-            ]
-        )
-        H = np.array(
-            [
-                i.energies[protocol_number_str].E + i.energies[protocol_number_str].H
-                for i in CONFS
-            ]
-        )
-        G = np.array([i.energies[protocol_number_str].G for i in CONFS])
-
-        # Boltzmann populations
-        _, E_boltz = boltzmann_distribution(E, T)
-        _, E_ZPVE_boltz = boltzmann_distribution(E_ZPVE, T)
-        _, H_boltz = boltzmann_distribution(H, T)
-        _, G_boltz = boltzmann_distribution(G, T)
-
-        averages = [[
-            f'{T:.2f}',
-            float(np.sum(E * E_boltz)),
-            float(np.sum(E_ZPVE * E_ZPVE_boltz)),
-            float(np.sum(H * H_boltz)),
-            float(np.sum(G * G_boltz)),
-        ]]
-
-        rows = [
-            [
-                f"Conf {i.number}",
-                E[idx],
-                f"{float(E_boltz[idx]*100):.2f}",
-                E_ZPVE[idx],
-                f"{float(E_ZPVE_boltz[idx]*100):.2f}",
-                H[idx],
-                f"{float(H_boltz[idx]*100):.2f}",
-                G[idx],
-                f"{float(G_boltz[idx]*100):.2f}",
-            ]
-            for idx, i in enumerate(CONFS)
-        ]
-
-        headers=["Conformer", "E [Eh]", "Boltzmann Pop. on E", "E+ZPVE [Eh]", "Boltzmann Pop. on E+ZPVE", "H [Eh]", "Boltzmann Pop. on H", "G [Eh]", "Boltzmann Pop. on G"]
-
-        self.logger.table(
-            title="Energetic Summary of the active conformers", 
-            data= rows, 
-            headers=headers,
-            width=50, 
-            char = '*'
-        )
-
-        headers=["T [K]", "E_av [Eh]", "E+ZPVE_av [Eh]", "H_av [Eh]", "G_av [Eh]"]
-        self.logger.table(
-            title="Ensemble Average Energies", 
-            data=averages,
-            headers=headers, 
-            width=50, 
-            char = '*',
-        )
-
-        return
-
-
-    def generate_report(self, title:str, conformers: List[Conformer], protocol: Protocol) -> None:
-        """
-        Log a tabular summary of the ensemble status.
-
-        Args:
-            title (str): Title for the table.
-            conformers (List[Conformer]): List of conformers to report.
-            protocol (Protocol): Current protocol context.
-        """
-
-        headers = ["Conformers",
-        "E [Eh]",
-        "G-E [Eh]",
-        "G [Eh]",
-        "B [cm-1]",
-        "∆G [kcal/mol]",
-        "Pop [%]",
-        "Elap. time [sec]",
-        "# Cluster",] + [i for i in list(protocol.verbal_internals())]
-
-        rows = [i.create_log(protocol_number=protocol.number, monitor_internals=protocol.monitor_internals) for i in conformers if i.active]
-        
-        self.logger.table(title=title, data=rows, headers=headers, width=50, char = '*')

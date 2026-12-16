@@ -122,7 +122,7 @@ class TestBaseGraph:
 
     def test_compute_spectrum_empty(self, base):
         base.energies = np.array([])
-        base.compute_spectrum()
+        assert base.compute_spectrum() is None
         base.log.spectra_skip.assert_called()
 
     def test_compute_spectrum_no_ref(self, base, mock_conformer):
@@ -135,8 +135,11 @@ class TestBaseGraph:
         base.confs = [mock_conformer]
         base.ref = None
         base.convolute = MagicMock(return_value=np.ones(1000))
-        base.compute_spectrum()
+        res = base.compute_spectrum()
         assert base.SHIFT == base.defaults.shift
+        assert res["graph_type"] == base.graph_type and res["reference"] is None
+        assert res["shift"] == base.defaults.shift and res["fwhm"] == base.defaults.fwhm
+        assert res["file"] == f"{base.graph_type}_p{base.protocol.number}_comp.xy"
 
     def test_diversity_function(self, base):
         base.ref = MagicMock()

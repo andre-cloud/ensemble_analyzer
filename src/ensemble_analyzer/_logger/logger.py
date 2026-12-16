@@ -1,4 +1,6 @@
 import logging
+import threading
+from collections import defaultdict
 from tabulate import tabulate
 import time
 from typing import Generator, Optional, Any, Dict, List, Union
@@ -37,6 +39,12 @@ class Logger(logging.Logger):
         super().__init__(name, level=level)
 
         self._timers: Dict[str, float] = {}
+        # Job counter of the running step ([i/N] on the conformer lines) and
+        # per-step notes (one aggregated line instead of one warning per conformer)
+        self._jobs_lock = threading.Lock()
+        self._jobs_total = 0
+        self._jobs_done: set = set()
+        self._notes: Dict[str, List[int]] = defaultdict(list)
     # ===
     # Application Event
     # ===
@@ -53,7 +61,7 @@ class Logger(logging.Logger):
         """
 
         self._separator("Calculation Input")
-        self.info(f"Ensemble: {config.get('conformers', 'N/A')} confromer(s)")
+        self.info(f"Ensemble: {config.get('conformers', 'N/A')} conformer(s)")
         self.info(f"Protocols: {config.get('len_protocols', 'N/A')}")
         self.info(f"Temperature: {config.get('temperature', 'N/A')} K")
         self.info(f"CPU cores: {config.get('cpu', 'N/A')}")
@@ -79,9 +87,10 @@ class Logger(logging.Logger):
     # Protocols Event
     # ===
     
-    def protocol_start(self, number: int, level: str, functional:str, basis: str, active_conformers:int) -> None:
+    def protocol_start(self, number: int, level: str, functional: str, basis: str, active_conformers: int,
+                       header: Optional[str] = None, subtitle: Optional[str] = None) -> None:
         """
-        Log the start of a protocol step.
+        Log the header of a protocol step and start its timer.
 
         Args:
             number (int): Protocol ID.
@@ -89,101 +98,156 @@ class Logger(logging.Logger):
             functional (str): DFT functional.
             basis (str): Basis set.
             active_conformers (int): Number of conformers entering this step.
+            header (str, optional): Rest of the title line (level of theory, calculator, solvent, charge).
+            subtitle (str, optional): Second line (CPU layout, roots, comment).
 
         Returns:
             None
         """
-        
-        self._separator(f"PROTOCOL {number} - {level}")
-        self.info(f"Level: {functional}/{basis}")
-        self.info(f"Active conformers: {active_conformers}")
-        self._separator()
+        title = f"STEP {number} {self.SPLIT} {level} {self.SPLIT} " + (header or f"{functional}/{basis}")
+        sub = f"{active_conformers} conformers" + (f" {self.SPLIT} {subtitle}" if subtitle else "")
+        self.info("")
+        self.info("=" * 70)
+        self.info(f" {title}")
+        self.info(f" {sub}")
+        self.info("=" * 70)
         self._start_timer(f"protocol_{number}")
 
-    def protocol_end(self, number: int, active_conformers: int, deactivated: int) -> None:
-        """Log the end of a protocol step with timing and counts."""
+    def protocol_end(self, number: int, active_conformers: int, deactivated: int,
+                     data_file: Optional[str] = None) -> float:
+        """Log the closing line of a protocol step; return its elapsed time [s]."""
         elapsed = self._stop_timer(f"protocol_{number}")
+        removed = f", {deactivated} removed" if deactivated else ""
+        data = f" {self.SPLIT} data: {data_file}" if data_file else ""
         self.info("")
-        self.info(f"Protocol {number} completed in {timedelta(seconds=elapsed)}")
-        self.info(f"Active: {active_conformers} {self.SPLIT} Deactivated: {deactivated}")
-        self._separator(f"END PROTOCOL {number}")
+        self.info(f"Step {number} done in {timedelta(seconds=round(elapsed))} {self.SPLIT} "
+                  f"{active_conformers} active{removed}{data}")
         self.info("")
+        return elapsed
 
     # === 
     # Calculation Events
     # ===
 
+    def begin_jobs(self, total: int) -> None:
+        """Reset the job counter for the ``total`` calculations of a step."""
+        with self._jobs_lock:
+            self._jobs_total = total
+            self._jobs_done = set()
+
+    def _job_counter(self, conformer_id: int) -> Optional[str]:
+        """``[ i/N]`` for the first result of a conformer, None for a repeated one (retry)."""
+        with self._jobs_lock:
+            if conformer_id in self._jobs_done:
+                return None
+            self._jobs_done.add(conformer_id)
+            total = max(self._jobs_total, len(self._jobs_done))
+            width = len(str(total))
+            return f"[{len(self._jobs_done):>{width}}/{total}]"
+
     def calculation_start(self, conformer_id: int, protocol_number: int, count: int) -> None:
-        """Log the start of a single conformer calculation."""
-        self.info(f"{count:03d}. {self.ARROW} CONF {conformer_id:03d} {self.SPLIT} Protocol {protocol_number}")
-    
-    def calculation_success(self, conformer_id: int, protocol_number: int, energy: float, gibbs:float, elapsed_time: float, frequencies: List[float]) -> None:
+        """Log the start of a single conformer calculation (debug only)."""
+        self.debug(f"{count:03d}. {self.ARROW} CONF {conformer_id:03d} {self.SPLIT} Protocol {protocol_number}")
+
+    def calculation_success(self, conformer_id: int, protocol_number: int, energy: float, gibbs: float,
+                            elapsed_time: float, frequencies: Optional[Any] = None,
+                            note: Optional[str] = None) -> None:
         """
-        Log a successful calculation result.
+        Log the one line of a finished conformer calculation.
 
         Args:
             conformer_id (int): Conformer ID.
             protocol_number (int): Protocol ID.
-            energy (float): Electronic energy.
-            gibbs (float): Gibbs free energy.
-            elapsed_time (float): Duration in seconds.
-            frequencies (List[float]): List of frequencies (for imaginary check).
+            energy (float): Electronic energy [Eh].
+            gibbs (float): Gibbs free energy [Eh] (unused, kept for the callers).
+            elapsed_time (float): Duration [s].
+            frequencies (np.ndarray, optional): Frequencies [cm-1], for the imaginary count.
+            note (str, optional): Extra text (accepted state, reference, ...).
 
         Returns:
             None
         """
-
-        text = f"\t{self.TICK} CONF {conformer_id:03d} {self.SPLIT} E = {energy:.8f} Eh {self.SPLIT} Time: {elapsed_time:.1f}s"
-        if frequencies is not None and len(frequencies) > 0: 
-            n_im_freq = len(frequencies[frequencies<0])
-            im_freq = f'({", ".join([f"{i:.2f}" for i in frequencies[frequencies<0]])})' if n_im_freq > 0 else ""
-            text += f' {self.SPLIT} Imag. Freq {n_im_freq} {im_freq}'
+        counter = self._job_counter(conformer_id)
+        head = f"{counter} {self.TICK}" if counter else f"  {self.ARROW} retry"
+        text = (f"{head} CONF {conformer_id:03d} {self.SPLIT} E = {energy:.6f} [Eh] "
+                f"{self.SPLIT} t = {elapsed_time:.1f} [s]")
+        if frequencies is not None and len(frequencies) > 0:
+            imag = [f for f in frequencies if f < 0]
+            text += f" {self.SPLIT} imag {len(imag)}"
+            if len(imag):
+                text += f' ({", ".join(f"{i:.2f}" for i in imag)})'
+        if note:
+            text += f" {self.SPLIT} {note}"
         self.info(text)
-    
-    def missing_previous_thermo(self, conformer_id: int) -> None:
-        """Warn that thermochemical data is unavailable for a conformer."""
-        self.warning(f'{self.WARNING} No previous thermochemical data found for conformer {conformer_id}: setting G, H, S, ZPVE to NaN.')
 
-    
-    
+    def calculation_failed(self, conformer_id: int, reason: str = "calculation failed") -> None:
+        """Log the one line of a failed conformer calculation and note it for the step warnings."""
+        counter = self._job_counter(conformer_id) or ""
+        self.warning(f"{counter} {self.FAIL} CONF {conformer_id:03d} {self.SPLIT} {reason} {self.ARROW} deactivated".strip())
+        self.note("failed", conformer_id)
+
+    def missing_previous_thermo(self, conformer_id: int) -> None:
+        """Note that thermochemical data is unavailable for a conformer (one line per step)."""
+        self.debug(f'No previous thermochemical data found for conformer {conformer_id}: setting G, H, S, ZPVE to NaN.')
+        self.note("no_thermo", conformer_id)
+
+    # ===
+    # Step notes
+    # ===
+
+    def note(self, kind: str, conformer_id: int) -> None:
+        """Record a per-conformer event of the running step, reported once by :meth:`pop_notes`."""
+        with self._jobs_lock:
+            if conformer_id not in self._notes[kind]:
+                self._notes[kind].append(conformer_id)
+
+    def pop_notes(self) -> Dict[str, List[int]]:
+        """Return and clear the notes of the running step."""
+        with self._jobs_lock:
+            notes = {k: sorted(v) for k, v in self._notes.items() if v}
+            self._notes = defaultdict(list)
+        return notes
+
     # ===
     # Pruning Events
     # ===
 
     def pruning_start(self, protocol_number: int, conformer_count: int) -> None:
-        """Log the start of the pruning stage."""
-        self.info("")
-        self._separator("Pruning sequence", width=30, char="~")
+        """Start the pruning timer (debug only)."""
         self.debug(f"Starting pruning for protocol {protocol_number}")
-        self.debug(f"Conformers before pruning: {conformer_count}\n")
+        self.debug(f"Conformers before pruning: {conformer_count}")
         self._start_timer(f"pruning_{protocol_number}")
 
-    def pruning_summary(self, protocol_number: int, initial_count: int, final_count: int, deactivated_count: int) -> None:
+    def pruning_summary(self, protocol_number: int, initial_count: int, final_count: int, deactivated_count: int,
+                        details: Optional[List[str]] = None) -> None:
         """
-        Log statistics after the pruning stage.
+        Log the pruning line(s) of a step.
 
         Args:
             protocol_number (int): Protocol ID.
             initial_count (int): Conformers before pruning.
             final_count (int): Conformers after pruning.
             deactivated_count (int): Number of removed conformers.
+            details (List[str], optional): One line per criterion; a single short one is put on the same line.
 
         Returns:
             None
         """
-
         elapsed = self._stop_timer(f"pruning_{protocol_number}")
-        retention = (final_count / initial_count * 100) if initial_count > 0 else 0
-        
-        self.info(f"\n{self.TICK} Pruning completed in {elapsed:.4f}s")
-        self.info(f"Initial: {initial_count} {self.ARROW} Final: {final_count} ({retention:.1f}% retained)"
-        )
-        self.info(f"Deactivated: {deactivated_count}")
+        self.debug(f"Pruning completed in {elapsed:.4f}s, deactivated: {deactivated_count}")
+        head = f"Pruning: {initial_count} {self.ARROW} {final_count}"
+        details = details or []
         self.info("")
+        if len(details) <= 2 and all(len(d) < 50 for d in details):
+            self.info(" | ".join([head] + details))
+            return
+        self.info(head)
+        for d in details:
+            self.info(f"  {d}")
 
     def skip_pruning(self, protocol_number: int) -> None:
         """Log that pruning was skipped for a protocol."""
-        self.warning(f'{self.WARNING} Pruning skipped for Protocol Step {protocol_number}.')
+        self.debug(f'Pruning skipped for Protocol Step {protocol_number} (no_prune).')
 
     # ===
     # Analysis Events
@@ -212,20 +276,18 @@ class Logger(logging.Logger):
     # ===
 
     def spectra_start(self, protocol_number: int) -> None:
-        """Log the start of spectra convolution."""
-        self._separator("Spectra convolution", width=40, char="-")
+        """Start the spectra timer (debug only)."""
         self.debug(f"Starting spectra convolution for protocol {protocol_number}")
         self._start_timer(f"spectra_{protocol_number}")
 
     def spectra_end(self, protocol_number: int) -> None:
-        """Log the end of spectra convolution with timing."""
+        """Log the spectra timing (debug only)."""
         elapsed = self._stop_timer(f"spectra_{protocol_number}")
-        self.info(f"\n{self.TICK} Sprectra convolution completed in {elapsed:.4f}s")
-        self.info("")
+        self.debug(f"Spectra convolution completed in {elapsed:.4f}s")
 
     def spectra_skip(self, graph_type: str) -> None:
-        """Log that a graph type will be skipped."""
-        self.warning(f'{self.WARNING} No calculation of {graph_type} graphs. Skipping')
+        """Note that a graph type has no data in this step (debug only)."""
+        self.debug(f'No calculation of {graph_type} graphs. Skipping')
 
     def converter_str(self, i: Union[int, float]) -> str:
         """Format a numeric value for display."""
@@ -234,18 +296,42 @@ class Logger(logging.Logger):
         return f"{i}"
 
     def spectra_result(self, graph_type: str, parameters: Dict, msg: str) -> None:
-        """Log the result of a spectra convolution with its parameters.
+        """Log the raw parameters of a spectra convolution (debug only)."""
+        res = [f"{k}: {self.converter_str(v)}" for k, v in parameters.items()]
+        self.debug(f"{graph_type}: {msg} " + "  ".join(res))
+
+    def spectra_lines(self, results: List[Dict]) -> None:
+        """
+        Log one line per convoluted spectrum.
 
         Args:
-            graph_type: Type of spectrum (IR, VCD, UV, ECD).
-            parameters: Dictionary of convolution parameters.
-            msg: Informational message about the result.
-        """
-        res = [f"{k}: {self.converter_str(v)}" for k, v in parameters.items()]
-        self._separator(f"{graph_type} Spectra convolution", char="-", width=35)
-        self.info(msg)
-        self.info("\t".join(res))
+            results (List[Dict]): ``BaseGraph.compute_spectrum`` results (graph_type, shift,
+                fwhm, unit, similarity, similarity_unweighted, reference, converged, file).
 
+        Returns:
+            None
+        """
+        results = [r for r in results if r]
+        if not results:
+            return
+        self.info("")
+        self.info("Spectra:")
+        for r in results:
+            unit = r.get("unit", "")
+            shift = f"{r['shift']:+.2f} [{unit}]" if unit == "eV" else f"{r['shift']:.2f}"
+            text = f"  {r['graph_type']:<4} shift {shift}, FWHM {r['fwhm']:.2f} [{unit}]"
+            if r.get("reference"):
+                text += f", similarity {r['similarity']:.1f} [%]"
+                if r.get("similarity_unweighted") is not None:
+                    text += f" (unweighted {r['similarity_unweighted']:.1f} [%])"
+                text += f" vs {r['reference']}"
+            else:
+                text += " (defaults, no reference)"
+            if r.get("file"):
+                text += f"  {self.ARROW} {r['file']}"
+            self.info(text)
+            if r.get("reference") and not r.get("converged", True):
+                self.warning(f"{self.WARNING} {r['graph_type']} fit did not converge: defaults used")
 
     # ===
     # Performance Tracking
@@ -283,22 +369,51 @@ class Logger(logging.Logger):
         else:
             self.info(f"{char * width}")
     
-    def table(self, title: str, data: List[Any], headers: Union[List[str], str], **kwargs)-> None:
+    def table(self, title: Optional[str], data: Any, headers: Union[List[str], str], **kwargs) -> None:
         """
-        Print a formatted ASCII table.
+        Print a table with ``tabulate`` (``simple`` format).
 
         Args:
-            title (str): Title of the table.
-            data (List[Any]): List of rows (lists or tuples).
-            headers (Union[List[str], str]): List of column headers.
-            **kwargs: Additional formatting arguments for the separator.
+            title (str, optional): Line printed above the table.
+            data (Any): Rows (list of lists/tuples) or a dict of columns (with ``headers="keys"``).
+            headers (Union[List[str], str]): Column headers.
+            **kwargs: Accepted for compatibility (old separator options), ignored.
 
         Returns:
             None
         """
-        self._separator(title, **kwargs)
-        self.info("\n" + tabulate(data, headers=headers, floatfmt=".10f", disable_numparse=True))
+        self.info("")
+        if title:
+            self.info(title)
+            self.info("")
+        self.info(tabulate(data, headers=headers, tablefmt="simple", disable_numparse=True))
 
+    def run_summary(self, steps: List[Dict], final_lines: List[str], total_time: timedelta) -> None:
+        """
+        Log the end-of-run summary.
+
+        Args:
+            steps (List[Dict]): One dict per step (step, type, level, n_in, n_out, time, warnings).
+            final_lines (List[str]): Lines on the final ensemble, failed conformers and files.
+            total_time (timedelta): Wall time of the run.
+
+        Returns:
+            None
+        """
+        self.info("")
+        self.info("=" * 70)
+        self.info(" SUMMARY")
+        self.info("=" * 70)
+        rows = [[s["step"], s["type"], s["level"], f"{s['n_in']} {self.ARROW} {s['n_out']}",
+                 str(timedelta(seconds=round(s["time"]))), s.get("warnings") or "-"] for s in steps]
+        if rows:
+            self.info(tabulate(rows, headers=["Step", "Type", "Level", "In → Out", "Time", "Warnings"],
+                               tablefmt="simple", disable_numparse=True))
+            self.info("")
+        for line in final_lines:
+            self.info(line)
+        self.info(f"Total time: {timedelta(seconds=round(total_time.total_seconds()))}")
+        self.info("=" * 70)
 
     @contextmanager
     def track_operation(self, operation_name: str, **context: Any) -> Generator[None, None, None]:

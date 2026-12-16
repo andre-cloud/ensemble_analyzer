@@ -122,13 +122,13 @@ def test_report():
         conf.energies["2"].Pop = 50.0   # EnergyRecord.Pop is in %
         confs.append(conf)
     log = MagicMock()
-    summary = process_autodscf_step(confs, _protocol(), log)
-    assert "complete_up_to_eV" not in summary
-    assert summary["conformers"]["1"]["population"] == pytest.approx(0.5)
-    assert log.table.call_args.kwargs["data"][0][1] == "50.00"
+    data = process_autodscf_step(confs, _protocol(), log)
+    assert data["conformers"]["1"]["Pop"] == pytest.approx(50.0)
+    assert sum(ln["kept"] for ln in data["conformers"]["1"]["lines"]) == 3
+    title, rows, headers = log.table.call_args.args
+    assert rows[0][:2] == ["1", "50.00"] and headers[-2:] == ["Kept", "E max [eV]"]
     assert not log.warning.called
-    assert Path("autodscf_summary_protocol_2.json").exists()
-    assert log.table.called
+    assert not list(Path(".").glob("autodscf_summary_protocol_*.json"))
 
 
 def test_runner_removes_stale_output_of_a_crashed_run():

@@ -89,7 +89,15 @@ Once all protocol steps are completed, the `CalculationOrchestrator` finalizes t
 The `plot_comparative_graphs` module automatically generates overlay plots (e.g., `IR_comparison.png`, `UV_comparison.png`). These plots visualize the evolution of the computed spectra across the different protocol levels (e.g., comparing the spectrum after `SP` vs `OPT+FREQ`), allowing for quick assessment of convergence and method dependence.
 
 ### 3.3 Reporting
-A summary table is printed to the log (`output.out`), detailing:
-- Final energies (E, H, G) and ZPVE.
-- Boltzmann populations.
-- Total elapsed time and final retention rate.
+Every step writes one block to the log (`output.out`):
+- a header with the step type, level of theory, calculator, solvent and charge/multiplicity;
+- one line per conformer when its job ends (`[i/N] ✓ CONF 012 | E = … [Eh] | t = … [s]`, or `✗` with the reason);
+- the pruning, one line per criterion, and the conformers removed as duplicates;
+- one table of the active conformers: ∆G (or ∆E) [kcal/mol], population [%] and, when available, rotational constant, imaginary frequencies, monitored internals and cluster; then the Boltzmann averages of E, E+ZPVE, H and G;
+- for TD-DFT steps, the excited states of every conformer (S1, brightest root, largest |R|, number of roots, E max);
+- for NMR steps, one row per nucleus (details in `nmr_p<n>.out`); for QE-g-xTB / ΔSCF steps, the excited-state table;
+- one line per computed spectrum (shift, FWHM, similarity with the experimental spectrum);
+- one `Warnings:` line for the per-conformer events of the step.
+
+The same data, with every number at full precision, is written to `step_<n>.json`.
+At the end, a summary lists every step (conformers in → out, time, warnings), the main conformers of the final ensemble, the failed conformers and the files written.

@@ -34,8 +34,9 @@ class TestProtocolExecutor:
             assert mock_calc.call_count == 1
             assert mock_calc.call_args[0][1] == c1
 
-    def test_execute_full_flow_pruning(self, executor, mock_conformer, mock_protocol):
+    def test_execute_full_flow_pruning(self, executor, mock_conformer, mock_protocol, tmp_path, monkeypatch):
         """Test that the execute method calls pruning and reporting subsystems."""
+        monkeypatch.chdir(tmp_path)
         # Ensure conformer is active and has valid energy data
         mock_conformer.active = True
         ensemble = [mock_conformer, mock_conformer]
@@ -52,11 +53,12 @@ class TestProtocolExecutor:
                 executor.pruning_manager.prune_ensemble.assert_called_once()
                 mock_spectra.assert_called_once()
 
-    def test_retention_rate_failure(self, executor, mock_conformer, mock_protocol):
+    def test_retention_rate_failure(self, executor, mock_conformer, mock_protocol, tmp_path, monkeypatch):
         """
         Verify exception is raised if too many conformers are pruned.
         Note: The source code raises a String (TypeError in Py3), so we catch TypeError/Exception.
         """
+        monkeypatch.chdir(tmp_path)
         mock_conformer.active = True
         ensemble = [mock_conformer]
         
@@ -105,3 +107,37 @@ class TestProtocolExecutor:
                 executor._run_calculations(confs, mock_protocol)
 
         assert all(c.active for c in confs)
+
+    def test_failed_conformer_line_and_summary(self, mock_logger, mock_protocol):
+        """A failed job gets its ✗ line with the reason and is kept for the end-of-run summary."""
+        executor = ProtocolExecutor(MagicMock(cpu=1), mock_logger, MagicMock())
+        confs = [Conformer(number=n, geom=np.zeros((1, 3)), atoms=("H",), raw=True) for n in (1, 2)]
+        executor._step = 3
+
+        def fake_execute(i, conf, protocol, cpu):
+            if conf.number == 2:
+                executor.calculator.failure_reason[2] = "abnormal termination or output not parsed"
+                return False
+            return True
+
+        with patch.object(executor.calculator, "execute", side_effect=fake_execute):
+            executor._run_calculations(confs, mock_protocol)
+
+        mock_logger.begin_jobs.assert_called_once_with(2)
+        mock_logger.calculation_failed.assert_called_once_with(2, "abnormal termination or output not parsed")
+        assert confs[0].active and not confs[1].active
+        assert executor._failed == {2: "abnormal termination or output not parsed"}
+        assert executor.failed_all == [(3, 2, "abnormal termination or output not parsed")]
+
+    def test_execute_writes_step_json_and_summary(self, executor, mock_conformer, mock_protocol, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        mock_conformer.active = True
+        executor.calculator.execute = MagicMock(return_value=True)
+        executor.pruning_manager.prune_ensemble = MagicMock()
+        executor.pruning_manager.calculate_relative_energies = MagicMock()
+        with patch("ensemble_analyzer._managers.protocol_executor.main_spectra", return_value=[]):
+            with patch("ensemble_analyzer._managers.protocol_executor.save_snapshot"):
+                executor.execute([mock_conformer], mock_protocol)
+        assert (tmp_path / "step_1.json").exists()
+        assert executor.step_summaries[0]["step"] == 1
+        assert executor.step_summaries[0]["n_in"] == 1

@@ -19,7 +19,7 @@ class BaseParser(ABC):
         self._init_regex()
         self.correct_exiting = self.normal_termination()
         if not self.correct_exiting:
-            self.log.warning(self.skip_message)
+            self.log.debug(self.skip_message)
 
     def _init_regex(self) -> None:
         self.regex = self.REGEX

@@ -7,11 +7,22 @@ Versions follow the git release tags.
 ## [Unreleased]
 
 ### Added
-- **ΔSCF absorption spectra with ORCA 7** (`deltascf` + `nroots` in the same step, see `docs/source/user_guide/deltascf.md`): ORCA's Compound `AutoDeltaSCF` per conformer, transition dipoles and oscillator strengths between non-orthogonal ΔSCF states as UV sticks, Boltzmann-weighted and convoluted like TD-DFT (no ECD); spin purification of energies and intensities (default), ROHF (HF), `energy_interval`, generalised Mulliken–Hush couplings; collapsed, duplicate and non-converged lines dropped and reported; per-conformer table and `autodscf_summary_protocol_<n>.json`. NWChem, g-xTB and ORCA < 7 reject `nroots` on a ΔSCF step.
+- **ΔSCF absorption spectra with ORCA 7** (`deltascf` + `nroots` in the same step, see `docs/source/user_guide/deltascf.md`): ORCA's Compound `AutoDeltaSCF` per conformer, transition dipoles and oscillator strengths between non-orthogonal ΔSCF states as UV sticks, Boltzmann-weighted and convoluted like TD-DFT (no ECD); spin purification of energies and intensities (default), ROHF (HF), `energy_interval`, generalised Mulliken–Hush couplings; collapsed, duplicate and non-converged lines dropped and reported; per-conformer table in the step block, every line in `step_<n>.json`. NWChem, g-xTB and ORCA < 7 reject `nroots` on a ΔSCF step.
+- `step_<n>.json` for every step, written from the same data as the step block: energies and populations of every conformer that entered the step, why each removed conformer was removed, pruning, Boltzmann averages, excited states, spectra and warnings.
 
 ### Changed
 - ΔSCF convergence ladder for ORCA ≥ 7: starts from ORCA 7's own default (a bare `DeltaSCF` is freeze-and-release) and never mixes MOM/PMOM with freeze-and-release; ORCA 6.1 (or `ORCAVERSION` unset) keeps the GMF-first ladder.
 - `nroots` is converted to an integer when the protocol is read.
+- **`output.out` rewritten step by step** (all in English, units in `[...]`, tables with `tabulate`):
+  - one line per conformer when its job ends, with a `[i/N]` counter that stays in order with `cpu_per_job` (`✓ CONF 012 | E = … [Eh] | t = … [s] | imag …`, or `✗` with the reason);
+  - a richer step header (type, level, calculator, solvent, charge/multiplicity, parallel jobs, nroots, comment);
+  - pruning on one line per criterion (energy window with the removed conformers and their ∆E, duplicates, clustering) and a compact duplicate table; no more raw arrays;
+  - one table per step after pruning instead of "Summary Before/After Pruning", "Energetic Summary" and "Ensemble Average": ∆G (or ∆E) [kcal/mol], Pop [%], B, imaginary frequencies (ν‡ for TS steps, with a check that each TS has exactly one), monitored internals and clusters, each column only when it has values; a line says what the populations are computed on; Boltzmann averages of E, E+ZPVE, H, G on one line;
+  - TD-DFT steps: excited-state table (S1 (f), brightest root (f), largest |R| with ECD, number of roots, E max);
+  - NMR steps: one row per nucleus (σ_ref, signals, δ range, couplings, fit to the experimental spectrum), details still in `nmr_p<n>.out`;
+  - spectra: one line per computed spectrum (shift, FWHM, similarity with and without weights, file); spectra not computed in a step are no longer listed;
+  - per-conformer warnings repeated for every conformer (missing earlier thermochemistry, failed jobs) are gathered in one `Warnings:` line per step;
+  - end-of-run summary: one row per step (type, level, conformers in → out, time, warnings), main conformers of the final ensemble, failed conformers, files written.
 
 ### Fixed
 - An ML optimisation that fails (e.g. `FixInternals.adjust_positions did not converge` with a dihedral constraint) no longer stops the whole run: it is retried once from the input geometry with half the `maxstep`, and if it fails again only that conformer is deactivated, with a warning.

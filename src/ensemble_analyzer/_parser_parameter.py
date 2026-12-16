@@ -74,7 +74,7 @@ def get_conf_parameters(
         # if calculation crashed (detected by parser checks), skip conformer safely
         if not parser.correct_exiting:
             conf.active = False
-            log.warning(f"Parser detected abnormal termination for Conf {conf.number}. Deactivating.")
+            log.debug(f"Parser detected abnormal termination for Conf {conf.number}. Deactivating.")
             return False
 
         for pattern, expected, threshold in p.validators:

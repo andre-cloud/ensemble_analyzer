@@ -22,6 +22,8 @@ class CalculationExecutor:
     def __init__(self, config: CalculationConfig, logger: Logger) -> None:
         self.config = config
         self.logger = logger
+        # Why the last calculation of a conformer failed, for its log line
+        self.failure_reason: dict = {}
 
     # ------------------------------------------------------------------
     # Public entry point
@@ -127,10 +129,9 @@ class CalculationExecutor:
             calc, label = protocol.get_calculator(cpu=cpu, conf=conf, **calc_kwargs)
             atoms = conf.get_ase_atoms(calc)
         except Exception as e:
-            self.logger.warning(
-                f"Conf {conf.number} | protocol {protocol.number} failed: "
-                f"{type(e).__name__}: {e} – deactivating"
-            )
+            # reported on the conformer's ✗ line and in the step warnings
+            self.logger.debug(f"Conf {conf.number} | protocol {protocol.number}: {e}")
+            self.failure_reason[conf.number] = f"{type(e).__name__}: {e}"
             return False
 
         start_time = time.perf_counter()
@@ -157,6 +158,7 @@ class CalculationExecutor:
                         calc.execute()
             except Exception as e:
                 self.logger.debug(e)
+                self.failure_reason[conf.number] = f"{type(e).__name__}: {e}"
                 return False
 
         elapsed = time.perf_counter() - start_time
@@ -236,6 +238,8 @@ class CalculationExecutor:
             P=self.config.P,
         )
 
+        if not success:
+            self.failure_reason.setdefault(conf.number, "abnormal termination or output not parsed")
         if success:
             data = conf.energies[str(protocol.number)]
             self.logger.calculation_success(

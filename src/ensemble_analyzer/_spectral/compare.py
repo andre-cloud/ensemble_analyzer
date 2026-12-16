@@ -229,7 +229,7 @@ class ComparedGraph:
                 pickle.dump(fig, pf)
             plt.savefig(fname, dpi=300)
             if self.log:
-                self.log.info(f"Saved {fname}")
+                self.log.debug(f"Saved {fname}")
         
         if show:
             plt.show()

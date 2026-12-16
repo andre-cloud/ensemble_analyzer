@@ -63,10 +63,10 @@ def test_no_retry_without_constraints(tmp_path, monkeypatch):
 def test_executor_deactivates_only_the_failing_conformer():
     ex = CalculationExecutor.__new__(CalculationExecutor)
     ex.logger = MagicMock()
+    ex.failure_reason = {}
     ex.config = SimpleNamespace(cpu=1, temperature=298.15, linear=False, cut_off=100, alpha=4, P=101.325)
     protocol = MagicMock(calculator="aimnet", qe=None, deltascf=None, nroots=None, number=2)
     protocol.get_calculator.side_effect = ValueError(ERR)
     conf = MagicMock(number=7)
     assert ex._run_single(1, conf, protocol, cpu=1, attempt=0) is False
-    msg = str(ex.logger.warning.call_args)
-    assert "Conf 7" in msg and "FixInternals" in msg
+    assert ex.failure_reason[7] == f"ValueError: {ERR}"

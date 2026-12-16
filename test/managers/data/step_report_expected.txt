@@ -1,0 +1,57 @@
+
+======================================================================
+ STEP 0 | OPT+FREQ | r2SCAN-3c/def2-mTZVPP | orca | charge 0, mult 1
+ 4 conformers
+======================================================================
+[1/4] ✓ CONF 001 | E = -684.705655 [Eh] | t = 301.0 [s] | imag 0
+[2/4] ✓ CONF 002 | E = -684.703985 [Eh] | t = 302.0 [s] | imag 1 (-35.20)
+[3/4] ✓ CONF 003 | E = -684.703980 [Eh] | t = 303.0 [s] | imag 0
+[4/4] ✓ CONF 004 | E = -684.690000 [Eh] | t = 304.0 [s] | imag 0
+
+Pruning: 4 → 2
+  energy window 3.5 [kcal/mol]: 1 removed (CONF 004 8.90)
+  duplicates: 1 removed
+
+Check    Ref    ∆E [kcal/mol]    ∆B [cm⁻¹]    ∆m [D]    RMSD [Å]    Criterion
+-------  -----  ---------------  -----------  --------  ----------  -----------
+3        2      0.00             0.000000     -         0.01        E+B
+
+Conf    ∆G [kcal/mol]    Pop [%]    ∆E [kcal/mol]    B [cm⁻¹]    imag
+------  ---------------  ---------  ---------------  ----------  ------
+1       0.00             81.19      0.00             0.05782     0
+2       0.87             18.81      1.05             0.06078     1
+
+Population: Boltzmann on G at 298.15 [K] over 2 active conformers
+Boltzmann averages: E = -684.705412 | E+ZPVE = -684.605412 | H = -684.585412 | G = -684.591925 [Eh]
+
+Spectra:
+  IR   shift 1.00, FWHM 10.00 [cm⁻¹] (defaults, no reference)  → IR_p0_comp.xy
+
+======================================================================
+ STEP 1 | SP + TD-DFT | CAM-B3LYP/def2-TZVP | orca | CPCM(acetonitrile) | charge 0, mult 1
+ 3 conformers | nroots 10
+======================================================================
+[1/3] ✗ CONF 009 | abnormal termination → deactivated
+[2/3] ✓ CONF 001 | E = -685.205655 [Eh] | t = 1000.0 [s]
+[3/3] ✓ CONF 002 | E = -685.203985 [Eh] | t = 1000.0 [s]
+
+Pruning: 2 → 2 | energy window 6 [kcal/mol]: 0 removed | duplicates: 0
+
+Conf    ∆G [kcal/mol]    Pop [%]    ∆E [kcal/mol]    B [cm⁻¹]
+------  ---------------  ---------  ---------------  ----------
+1       0.00             81.19      0.00             0.05782
+2       0.87             18.81      1.05             0.06078
+
+Population: Boltzmann on G = E(step 1) + (G-E)(step 0) at 298.15 [K] over 2 active conformers
+Boltzmann averages: E = -685.205412 | E+ZPVE = -685.105412 | H = -685.085412 | G = -685.091925 [Eh]
+
+Excited states
+
+Conf    Pop [%]    S1 [eV] (f)    Brightest [eV] (f)    |R| max [eV] (R)    Roots    E max [eV]
+------  ---------  -------------  --------------------  ------------------  -------  ------------
+1       81.19      3.900 (0.010)  5.867 (0.730)         5.211 (-45.3)       10       6.85
+2       18.81      3.900 (0.010)  5.440 (0.730)         4.927 (-45.3)       10       6.21
+
+Boltzmann averages: S1 = 3.900 [eV] | brightest = 5.786 [eV]
+
+Warnings: 1/3 failed (CONF 009)

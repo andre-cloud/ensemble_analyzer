@@ -34,16 +34,25 @@ class ComparisonResult:
         Returns:
             dict: Dictionary representation of the comparison.
         """
+        def fmt(x, spec):
+            return "-" if x is None or (isinstance(x, float) and np.isnan(x)) else format(x, spec)
         return {
             "Check": self.check_id,
             "Ref": self.reference_id,
-            "∆E [kcal/mol]": f'{self.delta_energy:.2f}',
-            "∆B [cm⁻¹]": f'{self.delta_rotatory:.2f}',
-            "∆m [Debye]": f'{self.delta_moment:.2f}',
-            "λ(D) RMSD [Å]": f'{self.rmsd:.2f}',
+            "∆E [kcal/mol]": fmt(self.delta_energy, '.2f'),
+            "∆B [cm⁻¹]": fmt(self.delta_rotatory, '.6f'),
+            "∆m [D]": fmt(self.delta_moment, '.2f'),
+            "RMSD [Å]": fmt(self.rmsd, '.2f'),
             "Criterion": self.criterion,
-            "Deactivate": self.should_deactivate,
         }
+
+    def as_json(self) -> dict:
+        """Plain numbers for the step JSON."""
+        def num(x):
+            return None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x)
+        return {"check": int(self.check_id), "reference": int(self.reference_id),
+                "dE_kcal": num(self.delta_energy), "dB_cm": num(self.delta_rotatory),
+                "dm_debye": num(self.delta_moment), "rmsd": num(self.rmsd), "criterion": self.criterion}
     
 
 class PruningManager:
@@ -63,6 +72,10 @@ class PruningManager:
         self.logger = logger
         self.include_H = include_H
         self._deactivation_records : List[ComparisonResult] = []
+        # Conformers removed by the energy window of the last step: (number, ∆E [kcal/mol])
+        self._window_records : List[tuple] = []
+        self._window_threshold : Optional[float] = None
+        self.skipped : bool = False
 
     def prune_ensemble(self, conformers: List[Conformer], protocol: Protocol) -> None: 
         """
@@ -77,10 +90,12 @@ class PruningManager:
             protocol (Protocol): Protocol containing threshold parameters.
         """
 
-        if self._should_skip_pruning(protocol):
+        self._deactivation_records.clear()
+        self._window_records = []
+        self._window_threshold = None
+        self.skipped = self._should_skip_pruning(protocol)
+        if self.skipped:
             return conformers
-        
-        self._deactivation_records.clear() 
 
         # Energy window
         self._filter_by_energy_window(conformers, protocol.number, protocol.thrGMAX)
@@ -88,8 +103,53 @@ class PruningManager:
         # Structural similarity
         self._remove_duplicates(conformers, protocol)
 
-        # Log results
-        self._log_deactivations()
+    # ===
+    # Report of the last pruning
+    # ===
+
+    def summary_lines(self) -> List[str]:
+        """One line per pruning criterion of the last :meth:`prune_ensemble` call."""
+        if self.skipped:
+            return ["skipped (no_prune)"]
+        lines = []
+        if self._window_threshold is not None:
+            n = len(self._window_records)
+            text = f"energy window {self._window_threshold:g} [kcal/mol]: {n} removed"
+            if n:
+                shown = ", ".join(f"{num:03d} {de:.2f}" for num, de in self._window_records[:12])
+                more = f", … (+{n - 12})" if n > 12 else ""
+                text += f" (CONF {shown}{more})"
+            lines.append(text)
+        n = len(self._deactivation_records)
+        lines.append(f"duplicates: {n} removed" if n else "duplicates: 0")
+        return lines
+
+    def duplicates_table(self) -> Optional[dict]:
+        """Columns of the duplicate table, or None when nothing was removed as a duplicate."""
+        if not self._deactivation_records:
+            return None
+        table = defaultdict(list)
+        for record in self._deactivation_records:
+            for key, value in record.to_dict().items():
+                table[key].append(value)
+        return table
+
+    def as_json(self) -> dict:
+        """Pruning of the last step for the step JSON."""
+        return {
+            "skipped": self.skipped,
+            "energy_window": None if self._window_threshold is None else {
+                "threshold_kcal": float(self._window_threshold),
+                "removed": {str(num): float(de) for num, de in self._window_records}},
+            "duplicates": [r.as_json() for r in self._deactivation_records],
+        }
+
+    def pruned_by(self) -> dict:
+        """Why each conformer was removed by the last pruning: {number: text}."""
+        out = {num: f"energy window (∆ {de:.2f} kcal/mol)" for num, de in self._window_records}
+        for r in self._deactivation_records:
+            out[r.check_id] = f"duplicate of {r.reference_id} ({r.criterion})"
+        return out
 
     def calculate_relative_energies(self, conformers: List[Conformer], temperature: float, protocol: Protocol) -> None: 
         """
@@ -160,21 +220,12 @@ class PruningManager:
         energies = np.array([e for _,e in active])
         rel_energies = (energies - energies.min()) * EH_TO_KCAL
 
-        self.logger.debug(rel_energies)
-        self.logger.info(f'Filtering conformers above {threshold} kcal/mol energy window')
-
-        header = ["", "∆E [kcal/mol]"]
-        rows = []
+        self._window_threshold = threshold
         for (conf, _), rel_e in zip(active, rel_energies):
             if rel_e > threshold:
                 conf.active = False
-                rows.append((f'Conf {conf.number}', f"{rel_e:.2f}"))
-        
-        if len(rows) > 0:
-            self.logger.table(title="Conformers over energy window", data=rows, headers=header, char='*', width=30)
-            self.logger.info(f"{self.logger.TICK} Deactivated {len(rows)} conformer(s)\n")
-        else:
-            self.logger.info(f"{self.logger.TICK} No conformers above threshold\n")
+                self._window_records.append((conf.number, float(rel_e)))
+        self.logger.debug(f"Energy window {threshold} kcal/mol: {len(self._window_records)} deactivated")
 
 
     def _remove_duplicates(self, conformers: List[Conformer], protocol: Protocol) -> None:
@@ -218,7 +269,7 @@ class PruningManager:
 
         coords = np.array([np.asarray(c.last_geometry, dtype=float) for c in active])
 
-        self.logger.info(f"Similarity pruning with PRISM ({method}) on {len(active)} conformers")
+        self.logger.debug(f"Similarity pruning with PRISM ({method}) on {len(active)} conformers")
         keep, records = run_prism_pruning(
             coords, atoms, e_kcal,
             max_dE=float(protocol.thrG),
@@ -352,28 +403,3 @@ class PruningManager:
         evals2 = np.linalg.eigvalsh(dm2)
 
         return float(np.sqrt(np.mean((evals1 - evals2) ** 2)))
-    
-    # ===
-    # Logging
-    # ===
-
-    def _log_deactivations(self) -> None:
-        """
-        Log the deactivation records from the similarity pruning step.
-
-        Logs a table of all conformers that were deactivated during
-        duplicate removal, or a message if none were deactivated.
-        """
-        if not self._deactivation_records: 
-            self.logger.info("No conformers deactivated by similarity check")
-            return
-        
-        table_data = defaultdict(list)
-        for record in self._deactivation_records: 
-            d = record.to_dict()
-            for key, value in d.items():
-                table_data[key].append(value)
-
-        self.logger.table("Conformer pruned by ∆B and ∆E", data=table_data, headers="keys", char="*", width=30)
-        
-        self.logger.debug(f'{self.logger.TICK} Pruning ')

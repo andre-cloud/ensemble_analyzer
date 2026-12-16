@@ -199,7 +199,14 @@ class BaseGraph:
         self.shift_bounds = self._bounds(self.shift_user, self.defaults.shift_intervals)
         self.fwhm_bounds = self._bounds(self.fwhm_user, self.defaults.fwhm_intervals)
 
-    def compute_spectrum(self) -> None:
+    def compute_spectrum(self) -> Optional[dict]:
+        """Convolute the transitions of the active conformers and write ``<type>_p<n>_comp.xy``.
+
+        Returns:
+            dict or None: graph_type, shift, fwhm, unit, reference, similarity,
+            similarity_unweighted, converged, file; None when no conformer
+            has this kind of spectrum in the step.
+        """
         self.log.debug("Compute spectrum")
         self.set_boundaries()
         self.log.debug("Retrieving data")
@@ -207,10 +214,15 @@ class BaseGraph:
 
         if self.energies.size == 0 or self.energies[self.energies != 0].size == 0:
             self.log.spectra_skip(self.graph_type)
-            return
+            return None
+
+        unit = "eV" if VIBRO_OR_ELECTRO[self.graph_type] == 'electro' else "cm⁻¹"
+        result = {"graph_type": self.graph_type, "unit": unit, "reference": None,
+                  "similarity": None, "similarity_unweighted": None, "converged": True,
+                  "file": None}
 
         if self.ref:
-            self.autoconvolution()
+            result.update(self.autoconvolution())
         else:
             self.SHIFT = self.defaults.shift
             self.FWHM = self.defaults.fwhm
@@ -225,14 +237,18 @@ class BaseGraph:
                 parameters={"Shift": self.SHIFT, "FWHM": self.FWHM},
                 msg=f"Using default parameters, Reference {self.graph_type} Spectra not found",
             )
+        result.update(shift=float(self.SHIFT), fwhm=float(self.FWHM))
 
         if self.Y[~np.isnan(self.Y)].size > 0:
             self.log.debug(f'Saving {self.graph_type} spectra convoluted')
             scale = self.ref.scale if (self.ref is not None and self.norm_exp) else 1.0
-            self.dump_XY_data(self.X, self.Y * scale,
-                              f'{self.graph_type}_p{self.protocol.number}_comp.xy')
+            fname = f'{self.graph_type}_p{self.protocol.number}_comp.xy'
+            self.dump_XY_data(self.X, self.Y * scale, fname)
+            result["file"] = fname
+        return result
 
-    def autoconvolution(self) -> None:
+    def autoconvolution(self) -> dict:
+        """Fit shift and FWHM to the experimental reference; return the fit summary."""
         from scipy.optimize import minimize
 
         ref_norm = self.ref.Y
@@ -294,6 +310,12 @@ class BaseGraph:
             },
             msg=t,
         )
+        return {
+            "reference": getattr(self.ref, "fname", None) or f"{self.graph_type.lower()}_ref.dat",
+            "similarity": float(similarity),
+            "similarity_unweighted": float(similarity_unw),
+            "converged": bool(result.success),
+        }
 
     def convolute(self, energies: np.ndarray, impulses: np.ndarray, shift: float, fwhm: float) -> np.ndarray:
         """Broaden the transitions on the X grid.

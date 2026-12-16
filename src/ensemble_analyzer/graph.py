@@ -10,7 +10,7 @@ from ensemble_analyzer.conformer.conformer import Conformer
 from ensemble_analyzer._logger.logger import Logger
 
 
-def main_spectra(ensemble: List[Conformer], protocol: Protocol, log: Logger, invert: bool, interested_area: List[float], shift: Optional[Union[List[float],float,None]] = None, fwhm: Optional[Union[List[float],float,None]] = None, read_pop: Optional[str] = None, definition: Optional[int] = 4, norm_exp: bool = False) -> None:
+def main_spectra(ensemble: List[Conformer], protocol: Protocol, log: Logger, invert: bool, interested_area: List[float], shift: Optional[Union[List[float],float,None]] = None, fwhm: Optional[Union[List[float],float,None]] = None, read_pop: Optional[str] = None, definition: Optional[int] = 4, norm_exp: bool = False) -> List[dict]:
     """
     Main driver for generating computed spectra for a specific protocol step.
 
@@ -32,10 +32,11 @@ def main_spectra(ensemble: List[Conformer], protocol: Protocol, log: Logger, inv
             computed spectra scaled to the experimental ``|max|`` instead of [-1, 1].
 
     Returns:
-        None
+        List[dict]: One ``BaseGraph.compute_spectrum`` result per computed spectrum.
     """
-    
+
     log.spectra_start(protocol_number=protocol.number)
+    results = []
     for graph_type in GRAPHS:
         ref = None
         fname = f"{graph_type.lower()}_ref.dat"
@@ -58,9 +59,12 @@ def main_spectra(ensemble: List[Conformer], protocol: Protocol, log: Logger, inv
             norm_exp=norm_exp,
         )
 
-        graph.compute_spectrum()
+        res = graph.compute_spectrum()
+        if res:
+            results.append(res)
 
     log.spectra_end(protocol_number=protocol.number)
+    return results
 
 def plot_comparative_graphs(log, idxs=None, show=False, nm=True, show_ref_weight=False, norm_exp=False) -> None:
     """

@@ -233,7 +233,7 @@ def _spectrum(result: NMRStepResult, settings: Dict, nucleus: str, log) -> Optio
         shift, sim = _fit_shift(x, y, xe, ye, window=0.02 * (hi_r - lo_r))
         x = x + shift
         info.update(shift_ppm=shift, similarity=sim, experimental=exp_file)
-        log.info(f"NMR {nucleus} protocol {result.protocol_number}: shift {shift:+.3f} ppm, "
+        log.debug(f"NMR {nucleus} protocol {result.protocol_number}: shift {shift:+.3f} ppm, "
                  f"similarity {sim:.1f}% vs {exp_file}")
     np.savetxt(info["file"], np.column_stack((x, y)), delimiter=" ")
     return info
@@ -318,5 +318,5 @@ def process_nmr_step(conformers: Sequence, protocol, references: Dict[str, Dict]
             if info:
                 result.spectra[nuc] = info
     fname = write_tables(result, protocol)
-    log.info(f"NMR results of protocol {protocol.number} written to {fname}")
+    log.debug(f"NMR results of protocol {protocol.number} written to {fname}")
     return result

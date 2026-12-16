@@ -12,12 +12,13 @@ from ensemble_analyzer.conformer.conformer import Conformer
 from ensemble_analyzer.protocol.protocol import Protocol
 
 @patch("ensemble_analyzer.conformer.conformer.Path")
-def test_full_workflow_simulation(mock_mkdir, mock_logger):
+def test_full_workflow_simulation(mock_mkdir, mock_logger, tmp_path, monkeypatch):
     """
     Simulates a complete cycle: Input Ensemble -> Protocol (Calc + Pruning) -> Output.
     Verifies that the executor coordinates managers correctly.
     """
 
+    monkeypatch.chdir(tmp_path)   # the step report writes step_1.json here
     conf1 = Conformer(1, np.array([[0,0,0]]), ("C",))
     conf2 = Conformer(2, np.array([[1,0,0]]), ("C",))
     

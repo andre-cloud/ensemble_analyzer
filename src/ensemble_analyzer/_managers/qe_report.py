@@ -21,7 +21,7 @@ from ensemble_analyzer.io_utils import write_json
 from ensemble_analyzer.protocol import qe
 
 COLUMNS = (("S1_eV", "S1 [eV]"), ("T1_eV", "T1 [eV]"), ("dEST_eV", "ΔE_ST [eV]"),
-           ("dEST_eV_np1", "ΔE_ST(N+1)"), ("dEST_eV_nm1", "ΔE_ST(N-1)"))
+           ("dEST_eV_np1", "ΔE_ST(N+1) [eV]"), ("dEST_eV_nm1", "ΔE_ST(N-1) [eV]"))
 AVERAGED = ("S1_eV", "T1_eV", "dEST_eV")
 
 
@@ -63,13 +63,12 @@ def process_qe_step(conformers: Sequence, protocol, logger, temperature: float,
             return "-"
         return f"{values[key]:+.3f}" if key.startswith("dEST") else f"{values[key]:.3f}"
 
-    rows = [[f"Conf {c.number}", f"{100 * p:.2f}", r.labels.get("reference", "").upper()]
+    rows = [[f"{c.number}", f"{100 * p:.2f}", r.labels.get("reference", "").upper()]
             + [cell(r.values, k) for k, _ in cols] + [r.labels.get("class", "")]
             for c, p, r in zip(confs, pop, records)]
     method = f"{'QE' if protocol.qe else 'Δ'}{'-' if protocol.qe else ''}{protocol.functional or 'g-xTB'}"
-    logger.table(title=f"{method} excited states of the active conformers",
-                 data=rows, headers=["Conformer", "Pop [%]", "Ref"] + [lab for _, lab in cols] + ["Class"],
-                 width=50, char="*")
+    logger.table(title=f"{method} excited states",
+                 data=rows, headers=["Conf", "Pop [%]", "Ref"] + [lab for _, lab in cols] + ["Class"])
 
     avg = {}
     for k in AVERAGED:
@@ -85,16 +84,12 @@ def process_qe_step(conformers: Sequence, protocol, logger, temperature: float,
     counts = {cls: sum(r.labels.get("class") == cls for r in records) for cls in ("P", "NZ", "N")}
     weight_by_class = {cls: float(sum(p for p, r in zip(pop, records) if r.labels.get("class") == cls))
                        for cls in ("P", "NZ", "N")}
-    logger.table(
-        title=f"Boltzmann-averaged {method} excited states",
-        data=[[f"{temperature:.2f}", weights, f"{avg['S1_eV']:.3f}", f"{avg['T1_eV']:.3f}",
-               f"{avg['dEST_eV']:+.3f}", avg_class]],
-        headers=["T [K]", "weights", "S1 [eV]", "T1 [eV]", "ΔE_ST [eV]", "Class"],
-        width=50, char="*",
-    )
+    logger.info("")
+    logger.info(f"Boltzmann averages (weights: {weights}): S1 = {avg['S1_eV']:.3f} {logger.SPLIT} "
+                f"T1 = {avg['T1_eV']:.3f} {logger.SPLIT} ΔE_ST = {avg['dEST_eV']:+.3f} [eV] {logger.ARROW} {avg_class}")
     logger.info(
-        f"ΔE_ST classes (N < {bounds[0]:+.2f} eV ≤ NZ ≤ {bounds[1]:+.2f} eV < P): "
-        + f" {logger.SPLIT} ".join(f"{cls} {counts[cls]} conf. ({100 * weight_by_class[cls]:.1f}%)"
+        f"ΔE_ST classes (N < {bounds[0]:+.2f} [eV] ≤ NZ ≤ {bounds[1]:+.2f} [eV] < P): "
+        + f" {logger.SPLIT} ".join(f"{cls} {counts[cls]} conf. ({100 * weight_by_class[cls]:.1f} [%])"
                                    for cls in ("N", "NZ", "P"))
     )
 

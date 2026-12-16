@@ -116,13 +116,13 @@ class CalculationOrchestrator:
         
         total_time = datetime.timedelta(seconds=time.perf_counter()-staring_time)
         final_count = len([c for c in self.conformers if c.active])
-        
-        # Log completion
-        self.logger.application_correct_end(
+
+        self.logger.run_summary(
+            steps=self.protocol_executor.step_summaries,
+            final_lines=self._final_lines(),
             total_time=total_time,
-            total_conformers=final_count
         )
-        
+
         retention_rate = final_count / initial_number if initial_number > 0 else 0.0
         # Log critical if whole complex retention rate is < MIN_RETENTION_RATE
         if retention_rate < MIN_RETENTION_RATE:
@@ -132,4 +132,31 @@ class CalculationOrchestrator:
             )
 
 
-        self.logger._separator("CALCULATIONS COMPLETED SUCCESSFULLY", char="*")
+        self.logger.info("CALCULATIONS COMPLETED SUCCESSFULLY")
+
+    def _final_lines(self) -> list:
+        """Final ensemble, failed conformers and files of the end-of-run summary."""
+        import glob
+        lines = []
+        active = [c for c in self.conformers if c.active]
+        summaries = self.protocol_executor.step_summaries
+        if active and summaries:
+            last = str(summaries[-1]["step"])
+            pops = sorted(((c.energies[last].Pop, c.number) for c in active
+                           if last in c.energies and c.energies[last].Pop == c.energies[last].Pop),
+                          reverse=True)
+            shown, total = [], 0.0
+            for pop, num in pops:
+                shown.append(f"{num:03d} {pop:.1f}")
+                total += pop
+                if total >= 90:
+                    break
+            if shown:
+                lines.append(f"Final ensemble, conformers up to 90 [%] of the population (step {last}):")
+                lines.append("  CONF " + " | ".join(shown) + " [%]")
+        failed = self.protocol_executor.failed_all
+        lines.append("Failed conformers: " + ("; ".join(f"{n:03d} (step {s}, {r})" for s, n, r in failed)
+                                               if failed else "none"))
+        files = ["final_ensemble.xyz"] + sorted(glob.glob("step_*.json")) + sorted(glob.glob("*_p*_comp.xy"))
+        lines.append("Files: " + " | ".join(files))
+        return lines

@@ -203,7 +203,7 @@ not converge (or, with spin purification, whose triplet partner did not) does no
 stop the conformer, its line is dropped and reported. Every dropped line is logged.
 At the end of the step a table lists, for each conformer, the lowest singlet, the
 brightest line and the highest kept energy. Everything is also in
-`autodscf_summary_protocol_<k>.json` and in `autodscf/states.json` per conformer.
+`step_<k>.json` and in `autodscf/states.json` per conformer.
 
 **Implicit solvent.** Each excited state is solvated at equilibrium (state-specific
 CPCM), not with the non-equilibrium response of a vertical absorption: energies are

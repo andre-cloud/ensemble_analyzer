@@ -95,8 +95,9 @@ class TestSpectral:
             mock_min.return_value.success = True
             mock_min.return_value.x = [0.5, 0.5] 
             
-            base_setup.autoconvolution()
-            
+            fit = base_setup.autoconvolution()
+
+            assert fit["converged"] is True and 0 <= fit["similarity"] <= 100
             assert base_setup.SHIFT == 0.5
             assert base_setup.FWHM == 0.5
             base_setup.log.spectra_result.assert_called()

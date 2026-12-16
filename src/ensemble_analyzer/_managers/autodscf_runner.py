@@ -135,7 +135,7 @@ class AutoDeltaSCFRunner:
             conformer_id=conf.number, protocol_number=protocol.number,
             energy=data.E, gibbs=data.G, frequencies=data.Freq, elapsed_time=elapsed,
         )
-        self.log.info(f"{tag}: {len(kept)}/{len(singlets)} singlet lines kept" +
+        self.log.debug(f"{tag}: {len(kept)}/{len(singlets)} singlet lines kept" +
                       (f", up to {max(s.energy_ev for s in kept):.2f} eV" if kept else ""))
         return True
 

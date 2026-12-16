@@ -25,7 +25,9 @@ class TestPruningManager:
         
         assert c1.active is True
         assert c2.active is False
-        manager.logger.table.assert_called()
+        assert manager._window_records == [(2, pytest.approx(0.1 * 627.5094740631, rel=1e-3))]
+        lines = manager.summary_lines()
+        assert lines[0].startswith("energy window 5 [kcal/mol]: 1 removed (CONF 002 62.75")
 
     def test_remove_duplicates_logic(self, manager, mock_protocol):
         c1 = MagicMock()

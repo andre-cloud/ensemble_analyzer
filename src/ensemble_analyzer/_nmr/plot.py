@@ -52,7 +52,7 @@ def plot_nmr_comparisons(log, idxs: Optional[Sequence[int]] = None, show: bool =
             pickle.dump(fig, pf)
         fig.savefig(f"{fname}.png", dpi=300)
         if log is not None:
-            log.info(f"Saved {fname}.png")
+            log.debug(f"Saved {fname}.png")
         if show:
             plt.show()
         plt.close(fig)
