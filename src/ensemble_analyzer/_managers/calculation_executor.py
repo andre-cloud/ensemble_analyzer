@@ -121,8 +121,17 @@ class CalculationExecutor:
                 P=self.config.P,
             )
 
-        calc, label = protocol.get_calculator(cpu=cpu, conf=conf, **calc_kwargs)
-        atoms = conf.get_ase_atoms(calc)
+        try:
+            # ML calculators run the whole optimisation here: a failure (e.g.
+            # FixInternals not converging) must deactivate only this conformer.
+            calc, label = protocol.get_calculator(cpu=cpu, conf=conf, **calc_kwargs)
+            atoms = conf.get_ase_atoms(calc)
+        except Exception as e:
+            self.logger.warning(
+                f"Conf {conf.number} | protocol {protocol.number} failed: "
+                f"{type(e).__name__}: {e} – deactivating"
+            )
+            return False
 
         start_time = time.perf_counter()
 

@@ -1,0 +1,72 @@
+"""ML optimisation: a constraint failure is retried with half the step, then
+deactivates only that conformer (FIX_ML_OPT_CRASH.md)."""
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import numpy as np
+import pytest
+from ase.build import molecule
+from ase.calculators.emt import EMT
+
+from ensemble_analyzer._managers.calculation_executor import CalculationExecutor
+from ensemble_analyzer.calculators._ml_base import BaseMlCalc
+
+ERR = "FixInternals.adjust_positions did not converge."
+
+
+def _calc(tmp_path, monkeypatch, constraints, fail_on):
+    """BaseMlCalc on EMT ethanol whose optimiser raises for the maxsteps in ``fail_on``."""
+    monkeypatch.chdir(tmp_path)
+    atoms = molecule("CH3CH2OH")
+    protocol = SimpleNamespace(number=1, constraints=constraints, ts=False, freq=False,
+                               maxstep=0.2, fmax=0.05, maxiter=50, charge=0, mult=1)
+    conf = SimpleNamespace(folder="conf_1", get_ase_atoms=lambda calc: atoms, last_geometry=None)
+    calc = BaseMlCalc(protocol=protocol, cpu=1, conf=conf)
+    calc.label = "fake"
+    monkeypatch.setattr(calc, "_get_ml_calculator", lambda *a, **k: EMT())
+    calls = []
+
+    def fake_run(at, maxstep, logdir):
+        calls.append(maxstep)
+        at.positions += 0.5          # a partial, failing optimisation moves the atoms
+        if maxstep in fail_on:
+            raise ValueError(ERR)
+
+    monkeypatch.setattr(calc, "_run_optimiser", fake_run)
+    return calc, atoms, conf, calls
+
+
+def test_constraint_failure_recovered_with_half_step(tmp_path, monkeypatch):
+    calc, atoms, conf, calls = _calc(tmp_path, monkeypatch, [[1, 2, 3, 4]], fail_on={0.2})
+    start = atoms.get_positions().copy()
+    calc.optimisation()
+    assert calls == [0.2, 0.1]
+    # the retry starts from the input geometry, not from the failed one
+    np.testing.assert_allclose(conf.last_geometry, start + 0.5)
+
+
+def test_constraint_failure_twice_propagates(tmp_path, monkeypatch):
+    calc, _, _, calls = _calc(tmp_path, monkeypatch, [[1, 2, 3, 4]], fail_on={0.2, 0.1})
+    with pytest.raises(ValueError, match="FixInternals"):
+        calc.optimisation()
+    assert calls == [0.2, 0.1]
+
+
+def test_no_retry_without_constraints(tmp_path, monkeypatch):
+    calc, _, _, calls = _calc(tmp_path, monkeypatch, [], fail_on={0.2})
+    with pytest.raises(ValueError):
+        calc.optimisation()
+    assert calls == [0.2]
+
+
+def test_executor_deactivates_only_the_failing_conformer():
+    ex = CalculationExecutor.__new__(CalculationExecutor)
+    ex.logger = MagicMock()
+    ex.config = SimpleNamespace(cpu=1, temperature=298.15, linear=False, cut_off=100, alpha=4, P=101.325)
+    protocol = MagicMock(calculator="aimnet", qe=None, deltascf=None, nroots=None, number=2)
+    protocol.get_calculator.side_effect = ValueError(ERR)
+    conf = MagicMock(number=7)
+    assert ex._run_single(1, conf, protocol, cpu=1, attempt=0) is False
+    msg = str(ex.logger.warning.call_args)
+    assert "Conf 7" in msg and "FixInternals" in msg

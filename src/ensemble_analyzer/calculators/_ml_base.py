@@ -174,6 +174,16 @@ class BaseMlCalc(BaseCalc):
         self._post_optimization_vibrations(atoms, start)
         return calc, self.label
 
+    def _run_optimiser(self, atoms, maxstep, logdir):
+        if self.protocol.ts:
+            with _CappedSella(atoms, maxstep=maxstep,
+                              logfile=str(logdir / "sella.log")) as opt:
+                opt.run(fmax=self.protocol.fmax, steps=self.protocol.maxiter)
+        else:
+            with LBFGS(atoms, maxstep=maxstep,
+                       logfile=str(logdir / "lbfgs.log")) as opt:
+                opt.run(fmax=self.protocol.fmax, steps=self.protocol.maxiter)
+
     def optimisation(self) -> tuple[Any, str]:
         calc = self._get_ml_calculator()
         atoms = self.conf.get_ase_atoms(calc)
@@ -182,14 +192,17 @@ class BaseMlCalc(BaseCalc):
         logdir = Path(self.conf.folder) / f"protocol_{self.protocol.number}"
         logdir.mkdir(parents=True, exist_ok=True)
 
-        if self.protocol.ts:
-            with _CappedSella(atoms, maxstep=self.protocol.maxstep,
-                              logfile=str(logdir / "sella.log")) as opt:
-                opt.run(fmax=self.protocol.fmax, steps=self.protocol.maxiter)
-        else:
-            with LBFGS(atoms, maxstep=self.protocol.maxstep,
-                       logfile=str(logdir / "lbfgs.log")) as opt:
-                opt.run(fmax=self.protocol.fmax, steps=self.protocol.maxiter)
+        start_positions = atoms.get_positions().copy()
+        try:
+            self._run_optimiser(atoms, self.protocol.maxstep, logdir)
+        except ValueError:
+            # FixInternals re-imposes the constraints after every step with an
+            # iterative projection that raises when a step is too long: retry
+            # once from the input geometry with half the step.
+            if not self.constraints:
+                raise
+            atoms.set_positions(start_positions, apply_constraint=False)
+            self._run_optimiser(atoms, self.protocol.maxstep / 2, logdir)
 
         self.conf.last_geometry = atoms.get_positions().copy()
         if self.protocol.freq:

@@ -13,6 +13,9 @@ Versions follow the git release tags.
 - ΔSCF convergence ladder for ORCA ≥ 7: starts from ORCA 7's own default (a bare `DeltaSCF` is freeze-and-release) and never mixes MOM/PMOM with freeze-and-release; ORCA 6.1 (or `ORCAVERSION` unset) keeps the GMF-first ladder.
 - `nroots` is converted to an integer when the protocol is read.
 
+### Fixed
+- An ML optimisation that fails (e.g. `FixInternals.adjust_positions did not converge` with a dihedral constraint) no longer stops the whole run: it is retried once from the input geometry with half the `maxstep`, and if it fails again only that conformer is deactivated, with a warning.
+
 
 ## [1.5.0] - 2026-12-12
 
