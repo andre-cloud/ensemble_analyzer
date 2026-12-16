@@ -114,6 +114,7 @@ class CalculationExecutor:
             return DeltaSCFRunner(self).run(conf, protocol, cpu)
 
         calc_kwargs = {}
+        retry_note: list = []
         if is_ml:
             calc_kwargs = dict(
                 temperature=self.config.temperature,
@@ -121,8 +122,11 @@ class CalculationExecutor:
                 cut_off=self.config.cut_off,
                 alpha=self.config.alpha,
                 P=self.config.P,
+                on_retry=retry_note.append,
             )
 
+        # ML optimisations run inside get_calculator: time them too
+        start_time = time.perf_counter()
         try:
             # ML calculators run the whole optimisation here: a failure (e.g.
             # FixInternals not converging) must deactivate only this conformer.
@@ -133,8 +137,6 @@ class CalculationExecutor:
             self.logger.debug(f"Conf {conf.number} | protocol {protocol.number}: {e}")
             self.failure_reason[conf.number] = f"{type(e).__name__}: {e}"
             return False
-
-        start_time = time.perf_counter()
 
         energy = None
 
@@ -165,7 +167,7 @@ class CalculationExecutor:
 
         if is_ml:
             return self._finalize_ml(conf, protocol, atoms, energy, elapsed,
-                                     attempt)
+                                     attempt, note="; ".join(retry_note) or None)
         return self._finalize_qm(conf, protocol, calc, label, elapsed)
 
     # ------------------------------------------------------------------
@@ -173,7 +175,7 @@ class CalculationExecutor:
     # ------------------------------------------------------------------
 
     def _finalize_ml(
-        self, conf, protocol, atoms, energy, elapsed, attempt,
+        self, conf, protocol, atoms, energy, elapsed, attempt, note=None,
     ) -> bool:
         if str(protocol.number) not in conf.energies:
             conf.energies.add(
@@ -201,7 +203,10 @@ class CalculationExecutor:
                 energy=data.E, gibbs=data.G,
                 frequencies=data.Freq,
                 elapsed_time=elapsed,
+                note=note,
             )
+        if note:
+            self.logger.note("ml_retry", conf.number)
         return True
 
     # ------------------------------------------------------------------

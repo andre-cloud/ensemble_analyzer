@@ -316,3 +316,12 @@ def test_snapshot_two_steps(log):
     if os.environ.get("ENAN_UPDATE_SNAPSHOT"):   # regenerate, then review the diff by hand
         EXPECTED.write_text(text, encoding="utf-8")
     assert text == EXPECTED.read_text(encoding="utf-8")
+
+
+def test_warnings_count_ml_retries():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from ensemble_analyzer._managers.step_report import section_warnings
+    rep = SimpleNamespace(entered=[1, 2, 3], failed={}, warnings=[], logger=MagicMock())
+    section_warnings(rep, {"ml_retry": [2]})
+    assert "1/3 ML optimisations retried with half maxstep (CONF 002)" in rep.logger.warning.call_args.args[0]

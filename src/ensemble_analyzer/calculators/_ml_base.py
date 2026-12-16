@@ -43,6 +43,11 @@ class BaseMlCalc(BaseCalc):
     uses_task = True
     uses_basis = False
 
+    def __init__(self, *args, on_retry=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # called with a one-line description when an optimisation is retried
+        self.on_retry = on_retry
+
     def _get_ml_calculator(self, method: str | None = None) -> Any:
         from enan_calculators import get_ase_calculator
         if method is None:
@@ -195,14 +200,20 @@ class BaseMlCalc(BaseCalc):
         start_positions = atoms.get_positions().copy()
         try:
             self._run_optimiser(atoms, self.protocol.maxstep, logdir)
-        except ValueError:
+        except ValueError as err:
             # FixInternals re-imposes the constraints after every step with an
             # iterative projection that raises when a step is too long: retry
             # once from the input geometry with half the step.
             if not self.constraints:
                 raise
+            half = self.protocol.maxstep / 2
+            if self.on_retry:
+                self.on_retry(f"retried with maxstep {half:g} after: {err}")
             atoms.set_positions(start_positions, apply_constraint=False)
-            self._run_optimiser(atoms, self.protocol.maxstep / 2, logdir)
+            try:
+                self._run_optimiser(atoms, half, logdir)
+            except ValueError as err2:
+                raise ValueError(f"{err2} (also after the retry with maxstep {half:g})") from err
 
         self.conf.last_geometry = atoms.get_positions().copy()
         if self.protocol.freq:

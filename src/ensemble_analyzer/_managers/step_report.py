@@ -400,6 +400,10 @@ def section_warnings(rep: StepReport, notes: Dict) -> None:
         ids = notes["no_thermo"]
         texts.append(f"{len(ids)}/{n_in} conformers without previous thermochemistry, weighted on E "
                      f"(CONF {', '.join(f'{n:03d}' for n in ids[:12])}{', …' if len(ids) > 12 else ''})")
+    if notes.get("ml_retry"):
+        ids = notes["ml_retry"]
+        texts.append(f"{len(ids)}/{n_in} ML optimisations retried with half maxstep "
+                     f"(CONF {', '.join(f'{n:03d}' for n in ids)})")
     rep.warnings = texts + rep.warnings
     if rep.warnings:
         rep.logger.info("")

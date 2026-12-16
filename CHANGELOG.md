@@ -25,7 +25,8 @@ Versions follow the git release tags.
   - end-of-run summary: one row per step (type, level, conformers in → out, time, warnings), main conformers of the final ensemble, failed conformers, files written.
 
 ### Fixed
-- An ML optimisation that fails (e.g. `FixInternals.adjust_positions did not converge` with a dihedral constraint) no longer stops the whole run: it is retried once from the input geometry with half the `maxstep`, and if it fails again only that conformer is deactivated, with a warning.
+- An ML optimisation that fails (e.g. `FixInternals.adjust_positions did not converge` with a dihedral constraint) no longer stops the whole run: it is retried once from the input geometry with half the `maxstep`, and if it fails again only that conformer is deactivated, with a warning. The retry is shown on the conformer's line and counted in the step warnings.
+- The time of an ML optimisation now includes the optimisation itself (it was measured only after it, so `t = 0.0 [s]`).
 
 
 ## [1.5.0] - 2026-12-12
