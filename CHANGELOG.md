@@ -19,10 +19,13 @@ Versions follow the git release tags.
   - pruning on one line per criterion (energy window with the removed conformers and their ∆E, duplicates, clustering) and a compact duplicate table; no more raw arrays;
   - one table per step after pruning instead of "Summary Before/After Pruning", "Energetic Summary" and "Ensemble Average": ∆G (or ∆E) [kcal/mol], Pop [%], B, imaginary frequencies (ν‡ for TS steps, with a check that each TS has exactly one), monitored internals and clusters, each column only when it has values; a line says what the populations are computed on; Boltzmann averages of E, E+ZPVE, H, G on one line;
   - TD-DFT steps: excited-state table (S1 (f), brightest root (f), largest |R| with ECD, number of roots, E max);
+  - ΔSCF spectrum steps (ORCA AutoDeltaSCF): table of S1 (f), brightest line (f), kept/computed lines, E max; QE-g-xTB and g-xTB ΔSCF tables in the same style;
   - NMR steps: one row per nucleus (σ_ref, signals, δ range, couplings, fit to the experimental spectrum), details still in `nmr_p<n>.out`;
   - spectra: one line per computed spectrum (shift, FWHM, similarity with and without weights, file); spectra not computed in a step are no longer listed;
   - per-conformer warnings repeated for every conformer (missing earlier thermochemistry, failed jobs) are gathered in one `Warnings:` line per step;
   - end-of-run summary: one row per step (type, level, conformers in → out, time, warnings), main conformers of the final ensemble, failed conformers, files written.
+  - progress messages (job start/end, parser and convolution steps, snapshots, checkpoints, saved plots) are written only with `DEBUG` set.
+- `enan_regraph` prints one line per regenerated spectrum, like the step block.
 
 ### Fixed
 - An ML optimisation that fails (e.g. `FixInternals.adjust_positions did not converge` with a dihedral constraint) no longer stops the whole run: it is retried once from the input geometry with half the `maxstep`, and if it fails again only that conformer is deactivated, with a warning. The retry is shown on the conformer's line and counted in the step warnings.
