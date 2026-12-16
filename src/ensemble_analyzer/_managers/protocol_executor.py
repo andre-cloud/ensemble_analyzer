@@ -171,6 +171,14 @@ class ProtocolExecutor:
                 except Exception as e:
                     self.logger.error(f"NMR analysis of protocol {protocol.number} failed: {e}")
 
+            from ensemble_analyzer.protocol.deltascf import is_spectrum
+            if is_spectrum(protocol):
+                from ensemble_analyzer._managers.autodscf_report import process_autodscf_step
+                try:
+                    process_autodscf_step(conformers, protocol, self.logger)
+                except Exception as e:
+                    self.logger.error(f"ΔSCF spectrum report of protocol {protocol.number} failed: {e}")
+
             if isinstance(getattr(protocol, "qe", None), dict) or (
                 getattr(protocol, "deltascf", None) and protocol.calculator.lower() == "gxtb"
             ):

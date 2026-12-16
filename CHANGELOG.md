@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 Versions follow the git release tags.
 
 
+## [Unreleased]
+
+### Added
+- **ΔSCF absorption spectra with ORCA 7** (`deltascf` + `nroots` in the same step, see `docs/source/user_guide/deltascf.md`): ORCA's Compound `AutoDeltaSCF` per conformer, transition dipoles and oscillator strengths between non-orthogonal ΔSCF states as UV sticks, Boltzmann-weighted and convoluted like TD-DFT (no ECD); spin purification of energies and intensities (default), ROHF (HF), `energy_interval`, generalised Mulliken–Hush couplings; collapsed, duplicate and non-converged lines dropped and reported; per-conformer table and `autodscf_summary_protocol_<n>.json`. NWChem, g-xTB and ORCA < 7 reject `nroots` on a ΔSCF step.
+
+### Changed
+- ΔSCF convergence ladder for ORCA ≥ 7: starts from ORCA 7's own default (a bare `DeltaSCF` is freeze-and-release) and never mixes MOM/PMOM with freeze-and-release; ORCA 6.1 (or `ORCAVERSION` unset) keeps the GMF-first ladder.
+- `nroots` is converted to an integer when the protocol is read.
+
+
 ## [1.5.0] - 2026-12-12
 
 ### Added

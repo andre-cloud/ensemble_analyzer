@@ -255,13 +255,77 @@ def test_settings_defaults_and_normalisation():
     (dict(deltascf={"spin": "up"}), "spin must be"),
     (dict(deltascf={"alphaconf": "0,1"}, calculator="nwchem"), "ORCA-only"),
     (dict(deltascf={"alphaconf": "zero"}), "not a list of occupations"),
-    (dict(deltascf={}, nroots=5), "cannot also request TD-DFT"),
+    (dict(deltascf={}, nroots=5, calculator="nwchem"), "needs ORCA >= 7: NWChem has no transition dipoles"),
     (dict(deltascf={}, add_input="! DeltaSCF UKS"), "remove"),
     (dict(deltascf={}, calculator="tblite", functional="GFN2-xTB"), "available for"),
 ])
 def test_settings_rejected(kw, match):
     with pytest.raises(ValueError, match=match):
         _p(5, **kw)
+
+
+# --- ΔSCF spectrum: deltascf + nroots (ORCA >= 7 AutoDeltaSCF) ---------------
+
+def test_spectrum_settings(monkeypatch):
+    monkeypatch.setenv("ORCAVERSION", "7.0.0")
+    p = _p(1, deltascf={"gmh": True}, nroots=4)
+    assert d.is_spectrum(p)
+    s = p.deltascf
+    assert s["spin_purify"] is True and s["gmh"] is True and s["rohf"] is False
+    assert s["dup_tol_ev"] == 0.001 and s["min_gap_ev"] == 0.1 and s["energy_interval"] is None
+    assert "excitation" not in s and "alphaconf" not in s
+    assert not d.is_spectrum(_p(2, deltascf={}))
+    rohf = _p(3, functional="HF", deltascf={"rohf": True}, nroots=3).deltascf
+    assert rohf["rohf"] is True and rohf["spin_purify"] is False
+    assert _p(4, deltascf={"energy_interval": 8}, nroots=1).deltascf["energy_interval"] == 8.0
+
+
+def test_spectrum_without_orcaversion_accepted(monkeypatch):
+    monkeypatch.delenv("ORCAVERSION", raising=False)
+    assert d.is_spectrum(_p(1, deltascf={}, nroots=3))
+
+
+@pytest.mark.parametrize("kw, match", [
+    (dict(calculator="nwchem"), "NWChem has no transition dipoles"),
+    (dict(calculator="gxtb", functional="g-xTB"), "needs ORCA >= 7"),
+    (dict(deltascf={"excitation": "HOMO->LUMO"}), "select a single ΔSCF state"),
+    (dict(deltascf={"alphaconf": "0,1"}), "select a single ΔSCF state"),
+    (dict(opt=True), "single point"),
+    (dict(freq=True), "single point"),
+    (dict(mult=3), "closed-shell singlet"),
+    (dict(deltascf={"rohf": True}), "use functional 'HF'"),
+    (dict(deltascf={"rohf": "yes"}), "true or false"),
+    (dict(deltascf={"energy_interval": -1}), "energy_interval must be > 0"),
+    (dict(deltascf={"dup_tol_ev": -1}), "dup_tol_ev must be >= 0"),
+])
+def test_spectrum_rejected(monkeypatch, kw, match):
+    monkeypatch.setenv("ORCAVERSION", "7.0.0")
+    kw = {"deltascf": {}, "nroots": 3, **kw}
+    with pytest.raises(ValueError, match=match):
+        _p(5, **kw)
+
+
+def test_spectrum_needs_orca7(monkeypatch):
+    monkeypatch.setenv("ORCAVERSION", "6.1.1")
+    with pytest.raises(ValueError, match="needs ORCA >= 7"):
+        _p(1, deltascf={}, nroots=3)
+
+
+def test_spectrum_options_need_nroots():
+    with pytest.raises(ValueError, match="add nroots"):
+        _p(1, deltascf={"gmh": True})
+
+
+def test_spectrum_check_protocols(monkeypatch):
+    monkeypatch.setenv("ORCAVERSION", "7.0.0")
+    log = MagicMock()
+    gs, spec = _p(1), _p(2, deltascf={}, nroots=3, read_orbitals="1", solvent={"solvent": "water"})
+    d.check_protocols([gs, spec], log)
+    assert spec.deltascf["reference_step"] == 1
+    assert any("equilibrium" in str(c) for c in log.warning.call_args_list)
+    bad = _p(3, deltascf={}, nroots=3, read_orbitals="2")
+    with pytest.raises(ValueError, match="ground-state orbitals"):
+        d.check_protocols([gs, _p(2, deltascf={}), bad], log)
 
 
 def test_orca_older_than_6_rejected(monkeypatch):

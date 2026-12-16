@@ -1,0 +1,72 @@
+# EnAn AutoDeltaSCF fixture: 12 with MaxIter 3 in the excited triplet steps (forced non-convergence, IgnoreConv)
+%maxcore 2000
+* xyzfile 0 1 h2co.xyz
+
+%Compound
+  Variable aGS = 1;
+  Variable vNEx = 0;
+  Variable vOcc;
+  Variable vGSLike = false;
+  Variable vTA;
+  Variable vTB;
+  Variable vCA;
+  Variable vCB;
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts
+    * xyzfile 0 1 h2co.xyz
+  Step_End
+  AutoDeltaSCF vDSCF(SpinPurification = true);
+  vDSCF.SetInitialConfigurations(StepID = aGS, AutoDeltaSCFNRoots = 3);
+  vDSCF.SetStartOfExcitedStateCalculations(StepID = aGS);
+  vNEx = vDSCF.GetNumberOfExcitations();
+  If (vNEx > 0) Then
+  For vEx from 1 to vNEx Do
+    vOcc = vDSCF.GetOccupationString(ExcitationID = vEx);
+    print("ENAN_AUTODSCF_STEP %d %s singlet\n", vEx, vOcc);
+    ReadMOs(aGS);
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts DeltaSCF FRSOSCF
+    %scf
+        AlphaConf &{vOcc}
+        DoMOM 0
+        ConvForced false
+        IgnoreConv true
+    end
+    * xyzfile 0 1 h2co.xyz
+  Step_End
+    vGSLike = vDSCF.IsTripletGroundState(ExcitationID = vEx);
+    print("ENAN_AUTODSCF_STEP %d %s triplet\n", vEx, vOcc);
+    ReadMOs(aGS);
+    If (vGSLike) Then
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts
+    %scf
+        ConvForced false
+        IgnoreConv true
+    end
+    * xyzfile 0 3 h2co.xyz
+  Step_End
+    Else
+      vTA = vDSCF.TripletGetAlphaOccupationString(ExcitationID = vEx);
+      vTB = vDSCF.TripletGetBetaOccupationString(ExcitationID = vEx);
+      vCA = vDSCF.TripletGetAlphaConstraintString(ExcitationID = vEx);
+      vCB = vDSCF.TripletGetBetaConstraintString(ExcitationID = vEx);
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts DeltaSCF FRSOSCF
+    %scf
+        AlphaConf &{vTA}
+        BetaConf &{vTB}
+        AlphaConstr &{vCA}
+        BetaConstr &{vCB}
+        MaxIter 3
+        DoMOM 0
+        ConvForced false
+        IgnoreConv true
+    end
+    * xyzfile 0 3 h2co.xyz
+  Step_End
+    EndIf
+  EndFor
+  vDSCF.PrintSpectrum(PrintGMH = true);
+  EndIf
+EndRun

@@ -100,6 +100,12 @@ class CalculationExecutor:
             from ensemble_analyzer._managers.qe_runner import QERunner
             return QERunner(self).run(conf, protocol, cpu)
 
+        from ensemble_analyzer.protocol.deltascf import is_spectrum
+        if is_spectrum(protocol):
+            # ΔSCF + nroots: absorption spectrum from ORCA AutoDeltaSCF (ORCA >= 7)
+            from ensemble_analyzer._managers.autodscf_runner import AutoDeltaSCFRunner
+            return AutoDeltaSCFRunner(self).run(conf, protocol, cpu)
+
         if getattr(protocol, "deltascf", None) and (not is_ml or protocol.calculator.lower() == "gxtb"):
             # ΔSCF: reference, convergence ladder, checks and spin purification
             from ensemble_analyzer._managers.deltascf_runner import DeltaSCFRunner

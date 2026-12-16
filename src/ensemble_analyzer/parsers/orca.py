@@ -2,6 +2,7 @@
 from ensemble_analyzer.parsers.base import BaseParser
 from ensemble_analyzer.constants import FACTOR_EV_CM_1
 from ensemble_analyzer.parsers.vibrations import orca_get_freq, orca_get_normal_modes, to_displacements
+from ensemble_analyzer.protocol import autodscf
 
 import re
 import numpy as np
@@ -76,11 +77,19 @@ class OrcaParser(BaseParser):
     _soc_notice_done = False
 
     def _init_regex(self) -> None:
+        # AutoΔSCF spectrum (Compound job): energy, geometry and dipole come from the
+        # ground-state step; the spectrum and the termination from the whole output
+        self.full_text = self.fl
         self.version = self.get_version()
+        if autodscf.has_spectrum(self.fl):
+            self.fl = autodscf.ground_state_text(self.fl)
         major = int(self.version)
         if major == 0:
             self.log.warning("ORCA version not detected in the output: assuming the ORCA 6 layout")
         self.regex = self.REGEX['5' if 0 < major < 6 else '6']
+
+    def normal_termination(self) -> bool:
+        return self.regex["finish"] in getattr(self, "full_text", self.fl)
 
     def get_version(self) -> str:
         """
@@ -323,6 +332,12 @@ class OrcaParser(BaseParser):
             Tuple: (UV data array, ECD data array), each [energy (eV), intensity].
             A (1, 2) zero array is returned for a missing spectrum.
         """
+        if autodscf.has_spectrum(self.full_text):
+            # ΔSCF spectrum: kept singlet lines (default screening), no rotatory strengths
+            states = autodscf.screen(autodscf.parse_states(self.full_text),
+                                     autodscf.failed_steps(self.full_text), min_gap_ev=0.1, dup_tol_ev=0.001)
+            return autodscf.sticks(states), np.empty((0, 2))
+
         uv = self._parse_spectrum(self.TITLE_UV)
 
         ecd = np.empty((0, 2))

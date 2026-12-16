@@ -24,6 +24,19 @@ All inputs run serially (no `%pal` block).
 | 08_h2co_uks_tddft | `parse_excited_states` (unrestricted, `Na -> Ma` transitions) |
 | 09_nh3_neb_ts | NEB-TS: FROGChem `parse_neb_interp` on `09_nh3_neb_ts.interp`, final TS |
 | 10_scf_not_converged | `SCF NOT CONVERGED` / missing `ORCA TERMINATED NORMALLY` |
+| 11_h2co_autodscf | ΔSCF spectrum (Compound `AutoDeltaSCF`, mixed-spin), GMH couplings, transition assignment |
+| 12_h2co_autodscf_spinpur | spin-purified spectrum: singlet and triplet lines, purified intensities; ground-state energy of compound job 1 |
+| 13_h2co_autodscf_rohf | ROHF spectrum (HF), `Singlet/Triplet energy` assignment layout |
+| 14_h2co_autodscf_interval | `EnergyInterval` selection (same lines as 12) |
+| 15_h2co_autodscf_cpcm | spin-purified spectrum with CPCM(water) |
+| 16_h2co_deltascf_gmf | ΔSCF ladder for ORCA 7: GMF reaches the state of 07 (bare `DeltaSCF` = freeze-and-release) |
+| 17_h2co_autodscf_shifted | 12 translated by 10 Å: same lines (fosc origin-independent) |
+| 18_h2co_tddft_ref | TD-DFT at the level of 11–17, for comparison |
+| 19_h2co_autodscf_notconv | 12 with `MaxIter 3` in two triplet steps: non-converged steps under `IgnoreConv` (`SCFConvIgnored is TRUE` warning) |
+
+The `1*_autodscf*` inputs (19 apart) are written by `protocol/autodscf.build_input`
+(`test_autodscf_fixture_inputs_are_the_enan_ones` keeps them in sync); they read
+`h2co.xyz` / `h2co_shift.xyz`.
 
 ## FROGChem
 

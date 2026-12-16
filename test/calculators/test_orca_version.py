@@ -20,12 +20,24 @@ def test_major_version_from_env(monkeypatch):
     assert orca_major_version() == 7
 
 
-def test_deltascf_ladder_orca7_is_the_orca61_one(monkeypatch):
+def test_deltascf_ladder_by_version(monkeypatch):
+    monkeypatch.setenv("ORCAVERSION", "6.0.1")
+    assert ds.ladder("orca", {}) == ds.ORCA60_LADDER
     monkeypatch.setenv("ORCAVERSION", "6.1.1")
-    orca61 = ds.ladder("orca", {})
+    assert ds.ladder("orca", {}) == ds.ORCA61_LADDER
     monkeypatch.setenv("ORCAVERSION", "7.0.0")
-    assert ds.ladder("orca", {}) == orca61
-    assert ds.ladder("orca", {}) != ds.ORCA60_LADDER
+    assert ds.ladder("orca", {}) == ds.ORCA7_LADDER
+    monkeypatch.delenv("ORCAVERSION")
+    assert ds.ladder("orca", {}) == ds.ORCA61_LADDER
+
+
+def test_orca7_ladder_starts_from_the_freeze_and_release_default(monkeypatch):
+    """ORCA 7: bare DeltaSCF is freeze-and-release; no MOM/PMOM mixed into it."""
+    monkeypatch.setenv("ORCAVERSION", "7.0.0")
+    first = ds.ladder("orca", {})[0]
+    assert first.keywords == "" and first.guess == "reference"
+    for attempt in ds.ORCA7_LADDER:
+        assert "MOM" not in attempt.scf.upper()
 
 
 def test_deltascf_accepts_orca7(monkeypatch):

@@ -1,0 +1,5 @@
+# reference TD-DFT for the AutoDeltaSCF fixtures (same level)
+! B3LYP def2-SVP TightSCF
+%maxcore 2000
+%tddft nroots 6 tda false end
+* xyzfile 0 1 h2co.xyz

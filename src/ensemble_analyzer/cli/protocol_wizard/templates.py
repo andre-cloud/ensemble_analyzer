@@ -93,6 +93,24 @@ SYSTEM_TEMPLATES: dict[str, list[dict[str, Any]]] = {
             "comment": "ΔSCF S1 (vertical), spin-purified",
         },
     ],
+    "ΔSCF UV spectrum, ORCA 7 (GS opt → AutoDeltaSCF)": [
+        {
+            "calculator": "orca",
+            "functional": "r2SCAN-3c",
+            "opt": True,
+            "freq": True,
+            "comment": "S0 opt+freq",
+        },
+        {
+            "calculator": "orca",
+            "functional": "B3LYP",
+            "basis": "def2-TZVP",
+            "dispersion": "D4",
+            "nroots": 6,
+            "deltascf": {"spin_purify": True},
+            "comment": "ΔSCF absorption spectrum (ORCA >= 7 AutoDeltaSCF), spin-purified, UV only",
+        },
+    ],
     "NMR (opt+freq → 1H/13C shifts and couplings)": [
         {
             "calculator": "orca",

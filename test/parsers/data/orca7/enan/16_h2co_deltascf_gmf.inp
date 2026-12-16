@@ -1,0 +1,5 @@
+# EnAn ΔSCF, ORCA7_LADDER attempt 'GMF': same state as 07 (bare DeltaSCF = freeze-and-release in ORCA 7)
+! UKS B3LYP def2-SVP TightSCF DeltaSCF GMF
+%maxcore 2000
+%scf alphaconf 0,1 ConvForced true SOSCFUpdateSPOEst false MaxIter 200 end
+* xyzfile 0 1 h2co.xyz

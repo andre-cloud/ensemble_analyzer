@@ -63,7 +63,7 @@ def _step_label(key: str, step: dict) -> str:
     if step.get("cpu_per_job"):
         parts.append(f"[{step['cpu_per_job']} CPU/job]")
     if step.get("deltascf"):
-        parts.append("[ΔSCF]")
+        parts.append("[ΔSCF UV]" if step.get("nroots") else "[ΔSCF]")
     if step.get("qe") is not None:
         parts.append("[QE]")
     if step.get("nmr"):
@@ -369,6 +369,10 @@ class StepEditorScreen(ModalScreen[dict | None]):
                     yield Label("Enable ΔSCF", classes="field")
                     yield _yn(dscf, "f_dscf")
                     yield Label(
+                        "With nroots (TD-DFT section) and ORCA >= 7: ΔSCF absorption spectrum "
+                        "(ORCA AutoDeltaSCF, UV only): only spin purification and the collapse gap "
+                        "below are used; NWChem / g-xTB: leave nroots empty", classes="field")
+                    yield Label(
                         "Reference TD-DFT step = 'Read orbitals from step' above: it must be a step "
                         "with nroots (GS orbitals, E(GS), state composition). Empty = computed at "
                         "this level", classes="field")
@@ -666,6 +670,8 @@ class StepEditorScreen(ModalScreen[dict | None]):
                     dscf[key] = raw
             if s.get("calculator") == "gxtb" and self.query_one("#f_dscf_purify", Select).value == "yes":
                 dscf.pop("spin_purify")          # g-xTB default: broken-symmetry singlet
+            if s.get("nroots"):                  # ΔSCF spectrum (AutoDeltaSCF): no single-state options
+                dscf = {k: dscf[k] for k in ("spin_purify", "min_gap_ev") if k in dscf}
             s["deltascf"] = dscf
         if ref:
             s["read_orbitals"] = ref
@@ -818,7 +824,10 @@ class StepEditorScreen(ModalScreen[dict | None]):
                 from ensemble_analyzer.protocol.deltascf import normalize_settings
                 try:
                     normalize_settings(step["deltascf"], "-", step.get("calculator", "orca"),
-                                       step.get("add_input", ""), step.get("nroots"))
+                                       step.get("add_input", ""), step.get("nroots"),
+                                       spectrum=dict(mult=step.get("mult", 1), functional=step.get("functional", ""),
+                                                     opt=bool(step.get("opt")), freq=bool(step.get("freq")),
+                                                     ts=bool(step.get("ts"))))
                 except ValueError as err:
                     self.notify(str(err), severity="error", timeout=8)
                     return

@@ -1,0 +1,36 @@
+# EnAn AutoDeltaSCF fixture (11_h2co_autodscf), written by protocol/autodscf.build_input
+%maxcore 2000
+* xyzfile 0 1 h2co.xyz
+
+%Compound
+  Variable aGS = 1;
+  Variable vNEx = 0;
+  Variable vOcc;
+  Variable vGSLike = false;
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts
+    * xyzfile 0 1 h2co.xyz
+  Step_End
+  AutoDeltaSCF vDSCF;
+  vDSCF.SetInitialConfigurations(StepID = aGS, AutoDeltaSCFNRoots = 3);
+  vDSCF.SetStartOfExcitedStateCalculations(StepID = aGS);
+  vNEx = vDSCF.GetNumberOfExcitations();
+  If (vNEx > 0) Then
+  For vEx from 1 to vNEx Do
+    vOcc = vDSCF.GetOccupationString(ExcitationID = vEx);
+    print("ENAN_AUTODSCF_STEP %d %s singlet\n", vEx, vOcc);
+    ReadMOs(aGS);
+  New_Step
+    ! UKS B3LYP def2-SVP TightSCF KeepInts DeltaSCF FRSOSCF
+    %scf
+        AlphaConf &{vOcc}
+        DoMOM 0
+        ConvForced false
+        IgnoreConv true
+    end
+    * xyzfile 0 1 h2co.xyz
+  Step_End
+  EndFor
+  vDSCF.PrintSpectrum(PrintGMH = true);
+  EndIf
+EndRun

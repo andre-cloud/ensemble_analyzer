@@ -46,7 +46,24 @@ DEFAULTS: Dict = {
     "inherit_gap_tol_ev": 1.0, # "inherit": warn when the gap differs more than this from the source (SP source)
     "reference_step": None,    # filled by check_protocols: reused TD-DFT step, or None (#0 computed)
     "inherit_step": None,      # filled by check_protocols: resolved source step of "inherit"
+    # spectrum (deltascf + nroots, ORCA >= 7 AutoDeltaSCF), see protocol/autodscf.py
+    "rohf": False,             # restricted open-shell singlets/triplets (HF only)
+    "gmh": False,              # generalised Mulliken-Hush couplings (stored, not plotted)
+    "energy_interval": None,   # eV: every configuration up to this energy instead of nroots
+    "dup_tol_ev": 0.001,       # two lines closer than this are the same state, counted once
 }
+
+# options of a single ΔSCF state, meaningless for a spectrum (and vice versa)
+_SINGLE_STATE_KEYS = ("excitation", "root", "spin", "alphaconf", "betaconf", "max_attempts",
+                      "cation_guess", "doublet_branch", "inherit_from", "inherit_gap_tol_ev")
+_SPECTRUM_KEYS = ("rohf", "gmh", "energy_interval", "dup_tol_ev")
+
+
+def is_spectrum(protocol) -> bool:
+    """A ΔSCF step with nroots: absorption spectrum from AutoDeltaSCF (ORCA >= 7)."""
+    nroots = getattr(protocol, "nroots", None)
+    return (isinstance(getattr(protocol, "deltascf", None), dict)
+            and isinstance(nroots, int) and not isinstance(nroots, bool) and nroots > 0)
 
 _INTERNAL_KEYS = ("reference_step", "inherit_step")
 
@@ -241,7 +258,7 @@ def doublet_determinants(exc: Excitation) -> Tuple[Dict[str, Tuple[int, List[Exc
 
 
 # ---------------------------------------------------------------------------
-# Convergence ladders (validated: ORCA 6.1.1, NWChem 7.3.1)
+# Convergence ladders (validated: ORCA 6.1.1 and 7.0.0, NWChem 7.3.1)
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -253,7 +270,21 @@ class Attempt:
     dft: Optional[Dict] = None  # NWChem dft block entries
 
 
-ORCA_LADDER: Tuple[Attempt, ...] = (
+# ORCA >= 7: a bare "DeltaSCF" is already freeze-and-release (L-SR1 SOSCF, no MOM,
+# DIIS/TRAH off), so the first attempt adds nothing; MOM/PMOM are not mixed with
+# freeze-and-release. Every attempt reaches the same state on formaldehyde
+# (test/parsers/data/orca7/enan/07, 16).
+ORCA7_LADDER: Tuple[Attempt, ...] = (
+    Attempt("Freeze-and-release (ORCA 7 default)", "reference", "", "MaxIter 200"),
+    Attempt("Freeze-and-release, short steps", "reference", "SlowConv", "SOSCFMaxStep 0.1 MaxIter 300"),
+    Attempt("GMF", "reference", "GMF", "SOSCFUpdateSPOEst false MaxIter 200"),
+    Attempt("GMF, short steps", "reference", "GMF", "SOSCFUpdateSPOEst false SOSCFMaxStep 0.1 MaxIter 300"),
+    Attempt("Freeze-and-release from cation", "cation", "VerySlowConv", "SOSCFMaxStep 0.05 MaxIter 500"),
+    Attempt("GMF from cation", "cation", "GMF", "SOSCFUpdateSPOEst false MaxIter 300"),
+)
+
+# ORCA 6.1: GMF first, freeze-and-release with PMOM as fallback
+ORCA61_LADDER: Tuple[Attempt, ...] = (
     Attempt("GMF", "reference", "GMF", "SOSCFUpdateSPOEst false MaxIter 200"),
     Attempt("GMF, short steps", "reference", "GMF", "SOSCFUpdateSPOEst false SOSCFMaxStep 0.1 MaxIter 300"),
     Attempt("FreezeAndRelease", "reference", "FreezeAndRelease SlowConv", "MaxIter 300"),
@@ -263,6 +294,8 @@ ORCA_LADDER: Tuple[Attempt, ...] = (
     Attempt("FreezeAndRelease from cation", "cation", "FreezeAndRelease VerySlowConv",
             "PMOM true SOSCFMaxStep 0.05 MaxIter 500"),
 )
+
+ORCA_LADDER = ORCA61_LADDER   # backwards-compatible name
 
 # ORCA 6.0 has DeltaSCF but neither GMF nor FreezeAndRelease
 ORCA60_LADDER: Tuple[Attempt, ...] = (
@@ -296,7 +329,13 @@ def ladder(calculator: str, settings: Dict) -> Tuple[Attempt, ...]:
     if calculator == "nwchem":
         attempts = NWCHEM_LADDER
     else:
-        attempts = ORCA60_LADDER if orca_version() == (6, 0) else ORCA_LADDER
+        version = orca_version()
+        if version == (6, 0):
+            attempts = ORCA60_LADDER
+        elif version[0] >= 7:
+            attempts = ORCA7_LADDER
+        else:            # ORCA 6.1, or version unknown (GMF converges on ORCA 7 too)
+            attempts = ORCA61_LADDER
     if not settings.get("cation_guess", True):
         attempts = tuple(a for a in attempts if a.guess != "cation")
     if settings.get("max_attempts"):
@@ -314,8 +353,11 @@ def cation_multiplicity(mult: int) -> int:
 # ---------------------------------------------------------------------------
 
 def normalize_settings(raw, number: int, calculator: str, add_input: str = "",
-                       nroots: Optional[int] = None) -> Optional[Dict]:
+                       nroots: Optional[int] = None, spectrum: Optional[Dict] = None) -> Optional[Dict]:
     """Validate the ``deltascf`` protocol key and fill in the defaults.
+
+    With ``nroots`` the step is a ΔSCF absorption spectrum (``_spectrum_settings``);
+    ``spectrum`` carries the step fields it checks (mult, functional, opt, freq, ts, solvent).
 
     Returns a plain dict (it is serialised with the protocol) or None.
     """
@@ -334,13 +376,16 @@ def normalize_settings(raw, number: int, calculator: str, add_input: str = "",
     calc = (calculator or "").lower()
     if calc not in SUPPORTED_CALCULATORS:
         raise ValueError(f"Protocol {number}: deltascf is available for {SUPPORTED_CALCULATORS}, not '{calculator}'")
-    if nroots:
-        raise ValueError(f"Protocol {number}: a deltascf step cannot also request TD-DFT (nroots); "
-                         "put TD-DFT in the reference step")
     lowered = (add_input or "").lower()
     clash = [kw for kw in _FORBIDDEN_IN_ADD_INPUT if re.search(rf"\b{kw}\b", lowered)]
     if clash:
         raise ValueError(f"Protocol {number}: remove {clash} from add_input, deltascf writes them itself")
+    if nroots:
+        return _spectrum_settings(settings, raw, number, calc, nroots, **(spectrum or {}))
+    given = [k for k in _SPECTRUM_KEYS if k in raw]
+    if given:
+        raise ValueError(f"Protocol {number}: deltascf option(s) {given} are for a ΔSCF spectrum: "
+                         "add nroots to the step")
 
     exc = str(settings["excitation"]).strip()
     if calc == "gxtb":
@@ -393,6 +438,52 @@ def normalize_settings(raw, number: int, calculator: str, add_input: str = "",
     return settings
 
 
+def _spectrum_settings(settings: Dict, raw: Dict, number: int, calc: str, nroots: int, *,
+                       mult: int = 1, functional: str = "", opt: bool = False, freq: bool = False,
+                       ts: bool = False, solvent=None, log=None) -> Dict:
+    """deltascf + nroots: AutoDeltaSCF spectrum, ORCA >= 7 only."""
+    if calc != "orca":
+        why = ("NWChem has no transition dipoles between ΔSCF states" if calc == "nwchem"
+               else f"{calc} has no ΔSCF transition dipoles")
+        raise ValueError(f"Protocol {number}: a ΔSCF spectrum (deltascf + nroots) needs ORCA >= 7: {why}. "
+                         "Remove nroots for a single ΔSCF state, or use TD-DFT for the spectrum")
+    major, _ = orca_version()
+    if 0 < major < 7:
+        raise ValueError(f"Protocol {number}: a ΔSCF spectrum (deltascf + nroots) needs ORCA >= 7 "
+                         f"(AutoDeltaSCF); ORCAVERSION={os.getenv('ORCAVERSION')}")
+    single = [k for k in _SINGLE_STATE_KEYS if k in raw]
+    if single:
+        raise ValueError(f"Protocol {number}: deltascf option(s) {single} select a single ΔSCF state and "
+                         "cannot be used with nroots (spectrum: ORCA chooses the configurations)")
+    if opt or freq or ts:
+        raise ValueError(f"Protocol {number}: a ΔSCF spectrum is a single point: remove opt/freq/ts "
+                         "(optimise in an earlier step)")
+    if int(nroots) < 1:
+        raise ValueError(f"Protocol {number}: nroots must be >= 1")
+    for key in ("rohf", "gmh", "spin_purify"):
+        if not isinstance(settings[key], bool):
+            raise ValueError(f"Protocol {number}: deltascf {key} must be true or false")
+    if settings["rohf"]:
+        if re.sub(r"\s+", "", str(functional)).upper() not in ("HF", "RHF", "ROHF", "UHF"):
+            raise ValueError(f"Protocol {number}: deltascf rohf is restricted open-shell Hartree-Fock: "
+                             f"use functional 'HF' (not {functional!r}); ROKS is not available in ORCA")
+        settings["spin_purify"] = False      # ROHF singlets are spin-adapted
+    if int(mult) != 1:
+        raise ValueError(f"Protocol {number}: a ΔSCF spectrum starts from a closed-shell singlet (mult 1)")
+    if settings["energy_interval"] is not None:
+        value = float(settings["energy_interval"])
+        if value <= 0:
+            raise ValueError(f"Protocol {number}: deltascf energy_interval must be > 0 (eV)")
+        settings["energy_interval"] = value
+    for key in ("min_gap_ev", "dup_tol_ev"):
+        if float(settings[key]) < 0:
+            raise ValueError(f"Protocol {number}: deltascf {key} must be >= 0")
+        settings[key] = float(settings[key])
+    for key in _SINGLE_STATE_KEYS:     # not used: keep the stored settings short
+        settings.pop(key, None)
+    return settings
+
+
 def _gxtb_settings(settings: Dict, raw: Dict, number: int) -> None:
     """g-xTB (xtb_ST-gxtb, MOM from the restricted S0 orbitals): S1 and T1 of a closed-shell molecule.
 
@@ -431,6 +522,30 @@ def _inherit_source(p, settings, by_number) -> int:
     return int(candidates[-1].number)
 
 
+def _check_spectrum_step(p, ref: str, by_number, log) -> None:
+    """ΔSCF spectrum: optional ground-state orbitals (any earlier non-ΔSCF step), solvent warning."""
+    if ref:
+        q = by_number.get(int(ref)) if ref.isdigit() else None
+        if q is None or int(q.number) >= int(p.number):
+            raise ValueError(f"Protocol {p.number}: read_orbitals={ref!r} must be an earlier protocol step")
+        if getattr(q, "deltascf", None):
+            raise ValueError(f"Protocol {p.number}: read_orbitals points to the deltascf step {q.number}: "
+                             "the ΔSCF spectrum starts from ground-state orbitals")
+        p.deltascf["reference_step"] = int(q.number)
+    if getattr(p, "solvent", None) and log is not None:
+        log.warning(
+            f"Protocol {p.number}: ΔSCF spectrum with implicit solvent: each excited state is solvated "
+            "at equilibrium (state-specific CPCM), not non-equilibrium as a vertical absorption: "
+            "expect slightly red-shifted energies"
+        )
+    states = p.deltascf.get("energy_interval") or p.nroots
+    if log is not None:
+        factor = 1 if p.deltascf.get("rohf") is False and not p.deltascf.get("spin_purify") else 2
+        what = f"up to {states} eV" if p.deltascf.get("energy_interval") else f"{states}"
+        log.info(f"Protocol {p.number}: ΔSCF spectrum (ORCA AutoDeltaSCF), {what} excitations, "
+                 f"about {factor} SCF per excitation and conformer")
+
+
 _LEVEL_FIELDS = ("calculator", "functional", "basis", "dispersion", "charge", "mult")
 
 
@@ -453,10 +568,13 @@ def check_protocols(protocols: Sequence, log=None) -> None:
         settings = getattr(p, "deltascf", None)
         if not settings:
             continue
-        settings["inherit_step"] = _inherit_source(p, settings, by_number) \
-            if settings.get("excitation") == "inherit" else None
         ref = str(getattr(p, "read_orbitals", "") or "").strip()
         settings["reference_step"] = None
+        if is_spectrum(p):
+            _check_spectrum_step(p, ref, by_number, log)
+            continue
+        settings["inherit_step"] = _inherit_source(p, settings, by_number) \
+            if settings.get("excitation") == "inherit" else None
         if (p.calculator or "").lower() == "gxtb":
             if int(p.mult) != 1:
                 raise ValueError(
@@ -492,3 +610,4 @@ def check_protocols(protocols: Sequence, log=None) -> None:
                 )
             continue
         settings["reference_step"] = int(q.number)
+

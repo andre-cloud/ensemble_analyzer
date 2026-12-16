@@ -355,10 +355,21 @@ class Protocol:
         except ValueError as e:
             raise ValueError(f"Protocol {self.number}: {e}") from None
 
+        if self.nroots is not None and not isinstance(self.nroots, bool):
+            try:
+                value = float(self.nroots)
+                if value != int(value):
+                    raise ValueError
+                self.nroots = int(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"Protocol {self.number}: nroots must be an integer, not {self.nroots!r}") from None
+
         # ΔSCF excited state: validated, defaults filled in (plain dict, serialisable)
         from ensemble_analyzer.protocol.deltascf import normalize_settings
         self.deltascf = normalize_settings(
-            self.deltascf, self.number, self.calculator, self.add_input, self.nroots
+            self.deltascf, self.number, self.calculator, self.add_input, self.nroots,
+            spectrum=dict(mult=self.mult, functional=self.functional, opt=self.opt, freq=self.freq,
+                          ts=self.ts, solvent=self.solvent),
         )
 
         # NMR: validated, defaults filled in (plain dict, serialisable)

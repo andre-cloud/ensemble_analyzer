@@ -17,6 +17,9 @@ detection of a collapse to the ground state and the spin purification.
 
 `opt` and `freq` work as in any other step (excited-state optimisation and frequencies).
 
+With `nroots` in the same step (ORCA ≥ 7) the step computes a **ΔSCF absorption
+spectrum** instead of one state: see *ΔSCF absorption spectra (ORCA ≥ 7)* below.
+
 With `"calculator": "gxtb"` the step runs Δg-xTB (MOM with `xtb_ST-gxtb`, window of
 excitations, S1 and T1 together, no TD-DFT reference): see
 [g-xTB excited states](gxtb.md).
@@ -100,15 +103,20 @@ multiconfigurational and a single determinant describes it poorly.
 Attempts are tried in order until one is accepted. Orbitals always come from the
 reference (or the cation), never from a failed attempt.
 
-| # | Guess | ORCA ≥ 6.1 | NWChem |
-|---|-------|------------|--------|
-| 1 | reference | `DeltaSCF GMF`, `SOSCFUpdateSPOEst false` | `max_ovl` (MOM) |
-| 2 | reference | GMF, `SOSCFMaxStep 0.1` | `imom` |
-| 3 | reference | `FreezeAndRelease SlowConv` | MOM, `damp 70 ncydp 50` |
-| 4 | reference | `FreezeAndRelease VerySlowConv`, PMOM, `SOSCFMaxStep 0.05` | MOM from the cation |
-| 5 | cation | GMF | IMOM from the cation, damped |
-| 6 | cation | FreezeAndRelease, very slow | — |
+| # | Guess | ORCA ≥ 7 | ORCA 6.1 (or `ORCAVERSION` unset) | NWChem |
+|---|-------|----------|-----------------------------------|--------|
+| 1 | reference | `DeltaSCF` (freeze-and-release, the ORCA 7 default) | `DeltaSCF GMF`, `SOSCFUpdateSPOEst false` | `max_ovl` (MOM) |
+| 2 | reference | `SlowConv`, `SOSCFMaxStep 0.1` | GMF, `SOSCFMaxStep 0.1` | `imom` |
+| 3 | reference | GMF, `SOSCFUpdateSPOEst false` | `FreezeAndRelease SlowConv` | MOM, `damp 70 ncydp 50` |
+| 4 | reference | GMF, `SOSCFMaxStep 0.1` | `FreezeAndRelease VerySlowConv`, PMOM, `SOSCFMaxStep 0.05` | MOM from the cation |
+| 5 | cation | freeze-and-release, `VerySlowConv`, `SOSCFMaxStep 0.05` | GMF | IMOM from the cation, damped |
+| 6 | cation | GMF | FreezeAndRelease, very slow | — |
 
+In ORCA 7 a bare `DeltaSCF` already runs freeze-and-release (L-SR1 SOSCF, no MOM,
+DIIS and TRAH off): the ORCA 7 ladder starts from it and never mixes MOM/PMOM with
+freeze-and-release. On formaldehyde every ORCA 7 attempt reaches the same state
+(`test/parsers/data/orca7/enan/07`, `16`). The ladder is chosen from `ORCAVERSION`;
+when it is unset the ORCA 6.1 ladder is used (GMF converges on ORCA 7 too).
 ORCA 6.0 (no GMF/FreezeAndRelease) uses MOM/PMOM with `SlowConv`/`VerySlowConv`;
 ORCA < 6 is rejected. GMF always runs with `SOSCFUpdateSPOEst false`: with the
 automatic saddle-point order an optimisation crashed (order reset to 0,
@@ -149,3 +157,72 @@ cases (strong charge transfer).
 
 Writing `DeltaSCF` by hand in `add_input` (without the `deltascf` key) is still
 possible; mixing it with the `deltascf` key is rejected.
+
+
+## ΔSCF absorption spectra (ORCA ≥ 7)
+
+ORCA 7 computes transition dipoles and oscillator strengths (dipole length)
+between non-orthogonal ΔSCF states and the ground state, and its Compound
+object `AutoDeltaSCF` builds a whole spectrum: initial configurations from the
+ground state, one ΔSCF per configuration (freeze-and-release), one line each.
+In EnAn this is a ΔSCF step **with `nroots`**, exactly as a TD-DFT step asks for
+a spectrum:
+
+```json
+{
+  "1": {"functional": "B3LYP", "basis": "def2-SVP", "dispersion": "D4", "opt": true, "freq": true},
+  "2": {"functional": "B3LYP", "basis": "def2-TZVP", "dispersion": "D4",
+        "deltascf": true, "nroots": 6, "comment": "ΔSCF UV spectrum"}
+}
+```
+
+Each conformer runs one ORCA Compound job (`conf_<n>/protocol_<k>/autodscf/`); the
+lines become the UV sticks of the step, Boltzmann-weighted and convoluted like a
+TD-DFT spectrum (`UV_p<k>_comp.xy`, `uv_ref.dat` and the shift/FWHM fit work as
+usual). **No ECD**: ΔSCF gives no rotatory strengths, so the step has no ECD record
+(not a zero spectrum). The step energy is the ground-state energy of the Compound job.
+
+| Key (in `deltascf`) | Default | Meaning |
+|-----|---------|---------|
+| `spin_purify` | `true` | converge a triplet for each excitation: spin-purified singlet energies **and intensities** (the mixed-spin determinant alone has about half of the singlet oscillator strength) |
+| `rohf` | `false` | restricted open-shell singlets and triplets: `"functional": "HF"` only (ORCA has no ROKS) |
+| `energy_interval` | `null` | every configuration up to this energy [eV], instead of `nroots` configurations |
+| `gmh` | `false` | generalised Mulliken–Hush diabatic couplings (in the report, not in the spectrum) |
+| `min_gap_ev` | `0.1` | lines at or below this energy are a collapse onto the ground state: dropped |
+| `dup_tol_ev` | `0.001` | two lines closer than this are the same state: counted once |
+
+`read_orbitals` may point to any earlier (non-ΔSCF) step: its ground-state orbitals
+start the Compound job. The single-state options (`excitation`, `root`, `spin`,
+`alphaconf`, `betaconf`, `inherit_from`, …) are rejected with `nroots`; so are
+`opt`/`freq` (the spectrum is a single point) and an open-shell ground state.
+NWChem and g-xTB have no ΔSCF transition dipoles: with them `nroots` is an error.
+
+**Checks.** The whole table is read and the run fails loudly when it is missing.
+Excited-state steps run with `ConvForced false`, `IgnoreConv true`: a step that did
+not converge (or, with spin purification, whose triplet partner did not) does not
+stop the conformer, its line is dropped and reported. Every dropped line is logged.
+At the end of the step a table lists, for each conformer, the lowest singlet, the
+brightest line and the highest kept energy. Everything is also in
+`autodscf_summary_protocol_<k>.json` and in `autodscf/states.json` per conformer.
+
+**Implicit solvent.** Each excited state is solvated at equilibrium (state-specific
+CPCM), not with the non-equilibrium response of a vertical absorption: energies are
+slightly red-shifted (formaldehyde, CPCM(water): +0.04 eV on S1, −0.02 eV on the
+8.2 eV line, compared with the gas phase). EnAn warns when the step has a solvent.
+
+**Cost.** One SCF per line, two with spin purification (ROHF: two, singlet and
+triplet), per conformer: the log prints the count when the protocol is read.
+
+**Checked with ORCA 7.0.0** (formaldehyde, B3LYP/def2-SVP, `test/parsers/data/orca7/enan/11`–`18`):
+
+| | S1 n→π* [eV] (f) | bright line [eV] (f) |
+|---|---|---|
+| TD-DFT | 4.007 (0.000) | 8.190 (0.142) |
+| ΔSCF, mixed-spin | 3.500 (0.000) | 8.017 (0.106) |
+| ΔSCF, spin-purified | 3.662 (0.000) | 8.209 (0.218) |
+
+The oscillator strengths do not depend on the position of the molecule (dipoles
+about the centre of mass: the same run translated by 10 Å gives the same lines).
+The Compound input every step writes restates geometry, charge and multiplicity
+(a step without them inherits the triplet multiplicity of the previous one) and
+uses `KeepInts`, needed by the transition-dipole evaluation.

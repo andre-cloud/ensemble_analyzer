@@ -10,5 +10,8 @@ for dir in enan; do
     ( cd "$dir" && "$ORCA" "$name.inp" > "$name.out" 2> "$name.err" )
     if grep -q "ORCA TERMINATED NORMALLY" "$dir/$name.out"; then s=OK; else s=FAIL; fi
     echo "$s  $dir/$name"
+    # Compound jobs (AutoDeltaSCF) leave one set of files per step
+    rm -f "$dir/$name"_Compound_* "$dir/$name".*.tmp* "$dir/$name".gbw "$dir/$name".densities* \
+          "$dir/$name".property.txt "$dir/$name".AutoDeltaSCF_* "$dir/$name".err
   done
 done
