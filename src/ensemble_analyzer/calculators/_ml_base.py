@@ -83,7 +83,7 @@ class BaseMlCalc(BaseCalc):
         for c in self.constraints:
             if not isinstance(c, (list, tuple)):
                 continue
-            idx = [i - 1 for i in c]
+            idx = list(c)  # 0-based, like every index in the protocol
             if len(c) == 1:
                 fix_atoms.append(idx[0])
             elif len(c) == 2:
